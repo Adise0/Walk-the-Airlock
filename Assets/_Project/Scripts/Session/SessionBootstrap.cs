@@ -143,10 +143,16 @@ namespace WTA.Session
         }
 
         /// <summary>
-        /// Starts the server on the configured port, with no player, skipping the menus.
+        /// Starts the server on the configured port, with no player, skipping the menus. Does
+        /// nothing if the server is already running: Tugboat answers a second start by restarting
+        /// the socket, which drops every client and loads the raid scene again. FishNet's own
+        /// Start On Headless is off on the ServerManager for the same reason; this class owns
+        /// start-up.
         /// </summary>
         public void StartDedicatedServer()
         {
+            if (_networkManager.ServerManager.Started)
+                return;
             Application.targetFrameRate = DedicatedServerFrameRate;
             _networkManager.ServerManager.StartConnection(_config.Port);
         }
