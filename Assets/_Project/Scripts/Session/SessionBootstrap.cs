@@ -3,6 +3,7 @@ using FishNet.Managing;
 using FishNet.Managing.Scened;
 using FishNet.Transporting;
 using UnityEngine;
+using WTA.Core;
 #if UNITY_EDITOR
 using Unity.Multiplayer.PlayMode;
 #endif
@@ -102,11 +103,13 @@ namespace WTA.Session
         }
 
         /// <summary>
-        /// Finds the NetworkManager and listens to its server and client connection states.
+        /// Finds the NetworkManager, binds the simulation clock to it and listens to its server and
+        /// client connection states.
         /// </summary>
         private void Awake()
         {
             _networkManager = GetComponent<NetworkManager>();
+            SimClock.Initialize(_networkManager);
             _networkManager.ServerManager.OnServerConnectionState += ServerManager_OnServerConnectionState;
             _networkManager.ClientManager.OnClientConnectionState += ClientManager_OnClientConnectionState;
         }
