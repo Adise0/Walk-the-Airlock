@@ -70,12 +70,12 @@ namespace WTA.Ships
         private float _approachLeadSeconds = 1f;
 
         /// <summary>
-        /// Extra hull-to-hull gap required beyond both ships' hull-zone distances, in metres, so a
-        /// body can never be in both ships' zones at once.
+        /// Smallest hull-to-hull gap allowed at any moment, in metres, so a body can never be in
+        /// both ships' zones at once.
         /// </summary>
         [Header("Validation limits")]
         [SerializeField, Min(0f)]
-        private float _gapMargin = 2f;
+        private float _minHullGap = 8f;
 
         /// <summary>
         /// Most fictitious acceleration allowed at any hull corner, in m/s². Kept well under the
@@ -108,8 +108,8 @@ namespace WTA.Ships
         /// <inheritdoc cref="_approachLeadSeconds"/>
         public float ApproachLeadSeconds => _approachLeadSeconds;
 
-        /// <inheritdoc cref="_gapMargin"/>
-        public float GapMargin => _gapMargin;
+        /// <inheritdoc cref="_minHullGap"/>
+        public float MinHullGap => _minHullGap;
 
         /// <inheritdoc cref="_maxFictitiousAcceleration"/>
         public float MaxFictitiousAcceleration => _maxFictitiousAcceleration;
