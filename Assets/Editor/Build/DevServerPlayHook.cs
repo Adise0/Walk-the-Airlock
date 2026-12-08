@@ -1,4 +1,5 @@
 using System.Linq;
+using Unity.Multiplayer.PlayMode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,6 +11,9 @@ namespace DevBuild
     /// When you press Play: prompts to save modified scenes, rebuilds the dev server if it's
     /// missing or stale, asks Scripts/dev-server.sh to (re)start it, then enters Play mode.
     /// Toggle with Tools > Dev Server > Build Before Play.
+    /// Only the main editor runs it. Multiplayer Play Mode clones also load this class, but they
+    /// keep their own copy of the toggle (stored per data path, and theirs differs), which would
+    /// default to on and make every clone try to build the server too.
     /// </summary>
     [InitializeOnLoad]
     public static class DevServerPlayHook
@@ -58,6 +62,8 @@ namespace DevBuild
 
         static void OnPlayModeStateChanged(PlayModeStateChange change)
         {
+            if (!CurrentPlayer.IsMainEditor)
+                return;
             if (change != PlayModeStateChange.ExitingEditMode || !Enabled)
                 return;
             if (s_Resuming)
