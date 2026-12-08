@@ -20,7 +20,6 @@ namespace DevBuild
     {
         const string k_MenuRoot = "Tools/Dev Server/";
         const string k_ToggleMenu = k_MenuRoot + "Build Before Play";
-        static readonly string k_EnabledKey = "DevBuild.BuildBeforePlay:" + Application.dataPath;
 
         // Set while we re-enter Play mode ourselves, so the check doesn't run twice.
         static bool s_Resuming;
@@ -30,10 +29,14 @@ namespace DevBuild
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
         }
 
+        /// <summary>
+        /// The Build Before Play switch. Stored in WTA.Session.DevServerPrefs so the game's
+        /// session start-up can also read it (to join the dev server instead of being the server).
+        /// </summary>
         public static bool Enabled
         {
-            get => EditorPrefs.GetBool(k_EnabledKey, true);
-            set => EditorPrefs.SetBool(k_EnabledKey, value);
+            get => WTA.Session.DevServerPrefs.BuildBeforePlay;
+            set => WTA.Session.DevServerPrefs.BuildBeforePlay = value;
         }
 
         [MenuItem(k_ToggleMenu, priority = 0)]
