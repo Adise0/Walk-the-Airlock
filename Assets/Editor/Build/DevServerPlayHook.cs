@@ -1,0 +1,138 @@
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace DevBuild
+{
+    /// <summary>
+    /// When you press Play: prompts to save modified scenes, rebuilds the dev server if it's
+    /// missing or stale, asks Scripts/dev-server.sh to (re)start it, then enters Play mode.
+    /// Toggle with Tools > Dev Server > Build Before Play.
+    /// </summary>
+    [InitializeOnLoad]
+    public static class DevServerPlayHook
+    {
+        const string k_MenuRoot = "Tools/Dev Server/";
+        const string k_ToggleMenu = k_MenuRoot + "Build Before Play";
+        static readonly string k_EnabledKey = "DevBuild.BuildBeforePlay:" + Application.dataPath;
+
+        // Set while we re-enter Play mode ourselves, so the check doesn't run twice.
+        static bool s_Resuming;
+
+        static DevServerPlayHook()
+        {
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+        }
+
+        public static bool Enabled
+        {
+            get => EditorPrefs.GetBool(k_EnabledKey, true);
+            set => EditorPrefs.SetBool(k_EnabledKey, value);
+        }
+
+        [MenuItem(k_ToggleMenu, priority = 0)]
+        static void Toggle() => Enabled = !Enabled;
+
+        [MenuItem(k_ToggleMenu, true)]
+        static bool ToggleValidate()
+        {
+            Menu.SetChecked(k_ToggleMenu, Enabled);
+            return true;
+        }
+
+        [MenuItem(k_MenuRoot + "Rebuild Now", priority = 1)]
+        static void RebuildNow()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("[Build] Exit Play mode before rebuilding the dev server.");
+                return;
+            }
+            if (!SaveScenesIfUserWants())
+                return;
+            if (Builder.BuildDevServer("rebuild requested"))
+                DevServerLink.RequestServer(BuildConfig.DevServerExe, restart: true);
+        }
+
+        static void OnPlayModeStateChanged(PlayModeStateChange change)
+        {
+            if (change != PlayModeStateChange.ExitingEditMode || !Enabled)
+                return;
+            if (s_Resuming)
+            {
+                s_Resuming = false;
+                return;
+            }
+
+            if (!AnySceneDirty() && !DevServerState.IsStale(out _))
+            {
+                DevServerLink.RequestServer(BuildConfig.DevServerExe, restart: false);
+                return;
+            }
+
+            // Dialogs and builds can't run while Play mode is starting: cancel, prepare, re-enter.
+            EditorApplication.isPlaying = false;
+            EditorApplication.delayCall += PrepareThenPlay;
+        }
+
+        static void PrepareThenPlay()
+        {
+            if (!SaveScenesIfUserWants())
+            {
+                Debug.Log("[Build] Play cancelled.");
+                return;
+            }
+
+            if (DevServerState.IsStale(out var reason))
+            {
+                if (!Builder.BuildDevServer(reason))
+                {
+                    Debug.LogError("[Build] The dev server build failed, so Play mode was not entered. Fix the errors and press Play again.");
+                    return;
+                }
+                DevServerLink.RequestServer(BuildConfig.DevServerExe, restart: true);
+            }
+            else
+            {
+                DevServerLink.RequestServer(BuildConfig.DevServerExe, restart: false);
+            }
+
+            s_Resuming = true;
+            EditorApplication.isPlaying = true;
+        }
+
+        static bool AnySceneDirty()
+        {
+            for (var i = 0; i < SceneManager.sceneCount; i++)
+            {
+                if (SceneManager.GetSceneAt(i).isDirty)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Builds use the scenes saved on disk, so offer to save first. Returns false if the
+        /// user cancelled. "Don't Save" builds without the unsaved changes.
+        /// </summary>
+        static bool SaveScenesIfUserWants()
+        {
+            var dirtyBefore = Enumerable.Range(0, SceneManager.sceneCount)
+                .Select(SceneManager.GetSceneAt)
+                .Where(s => s.isDirty)
+                .ToList();
+            if (dirtyBefore.Count == 0)
+                return true;
+
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return false;
+
+            // Don't rely on the import callback having run yet: a saved scene means a stale server.
+            if (dirtyBefore.Any(s => s.IsValid() && !s.isDirty))
+                DevServerState.MarkChanged();
+            return true;
+        }
+    }
+}
