@@ -1,3 +1,4 @@
+using System;
 using FishNet.Managing;
 using FishNet.Managing.Predicting;
 using FishNet.Managing.Timing;
@@ -113,6 +114,26 @@ namespace WTA.Core
         public static double TickDelta => _networkManager.TimeManager.TickDelta;
 
         /// <summary>
+        /// True while a client is replaying old ticks after a correction from the server.
+        /// Always false on the server.
+        /// </summary>
+        public static bool IsReplaying => _predictionManager != null && _predictionManager.IsReconciling;
+
+        /// <summary>
+        /// Raised just before the main scene's physics step for a tick, replays included, with
+        /// the step length in seconds. <see cref="SimTick"/> is the tick being stepped.
+        /// Forwards FishNet's TimeManager.OnPrePhysicsSimulation, so ship code never touches
+        /// FishNet directly.
+        /// </summary>
+        public static event Action<float> BeforePhysicsStep;
+
+        /// <summary>
+        /// Raised just after the main scene's physics step for a tick, replays included, with the
+        /// step length in seconds. Forwards FishNet's TimeManager.OnPostPhysicsSimulation.
+        /// </summary>
+        public static event Action<float> AfterPhysicsStep;
+
+        /// <summary>
         /// The local tick being simulated now, in this peer's own numbering.
         /// </summary>
         private static uint LocalSimTick
@@ -142,6 +163,8 @@ namespace WTA.Core
             _hasReconciledOffset = false;
             _predictionManager.OnPreReconcile += PredictionManager_OnPreReconcile;
             _networkManager.ClientManager.OnClientConnectionState += ClientManager_OnClientConnectionState;
+            _networkManager.TimeManager.OnPrePhysicsSimulation += TimeManager_OnPrePhysicsSimulation;
+            _networkManager.TimeManager.OnPostPhysicsSimulation += TimeManager_OnPostPhysicsSimulation;
         }
 
         /// <summary>
@@ -151,8 +174,27 @@ namespace WTA.Core
         {
             if (_predictionManager != null)
                 _predictionManager.OnPreReconcile -= PredictionManager_OnPreReconcile;
-            if (_networkManager != null)
-                _networkManager.ClientManager.OnClientConnectionState -= ClientManager_OnClientConnectionState;
+            if (_networkManager == null)
+                return;
+            _networkManager.ClientManager.OnClientConnectionState -= ClientManager_OnClientConnectionState;
+            _networkManager.TimeManager.OnPrePhysicsSimulation -= TimeManager_OnPrePhysicsSimulation;
+            _networkManager.TimeManager.OnPostPhysicsSimulation -= TimeManager_OnPostPhysicsSimulation;
+        }
+
+        /// <summary>
+        /// Passes FishNet's before-physics event on to <see cref="BeforePhysicsStep"/>.
+        /// </summary>
+        private static void TimeManager_OnPrePhysicsSimulation(float delta)
+        {
+            BeforePhysicsStep?.Invoke(delta);
+        }
+
+        /// <summary>
+        /// Passes FishNet's after-physics event on to <see cref="AfterPhysicsStep"/>.
+        /// </summary>
+        private static void TimeManager_OnPostPhysicsSimulation(float delta)
+        {
+            AfterPhysicsStep?.Invoke(delta);
         }
 
         /// <summary>

@@ -18,7 +18,7 @@ MonoBehaviour:
   _cruiseSpeed: 5
   _farOffset: {x: 300, y: 40, z: -400}
   _parallelOffset: {x: 36, y: 0, z: 0}
-  _approachSeconds: 60
+  _approachSeconds: 20
   _approachLeadSeconds: 1
   _minHullGap: 8
   _maxFictitiousAcceleration: 3

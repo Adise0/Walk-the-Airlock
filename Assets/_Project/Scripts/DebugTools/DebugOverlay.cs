@@ -12,7 +12,8 @@ namespace WTA.DebugTools
     /// ticks, offset, and whether the offset is exact or estimated) and, per ship, a hash of its
     /// pose at the latest tick divisible by 30. That tick is the same on every peer, so the
     /// hashes must match across the server and all clients: if one differs, the pose isn't a pure
-    /// function of the tick.
+    /// function of the tick. Below each ship it shows how many times that ship's physics proxy
+    /// stepped for the last tick: 1 normally, more right after a replay.
     /// Sits on a debug object in the raid scene. Compiled only in the editor and development
     /// builds. Replaces the PoC's on-screen tick readout.
     /// </summary>
@@ -93,6 +94,8 @@ namespace WTA.DebugTools
                 _text.Append(start == ShipPairPath.NotStarted ? "  approach: waiting" : $"  approach at {start}");
             }
             _text.AppendLine();
+            if (ship.Proxy != null)
+                _text.AppendLine($"      proxy steps last tick {ship.Proxy.StepsLastTick} (max {ship.Proxy.MaxStepsPerTick})");
         }
 
         /// <summary>

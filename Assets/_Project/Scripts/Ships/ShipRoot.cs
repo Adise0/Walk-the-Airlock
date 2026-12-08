@@ -36,11 +36,28 @@ namespace WTA.Ships
         private ShipPairPath _path;
 
         /// <summary>
+        /// The child holding the ship's visuals and source colliders. The physics proxy copies
+        /// every collider under it.
+        /// </summary>
+        [SerializeField]
+        private Transform _hull;
+
+        /// <summary>
         /// A box in the ship's local space that contains the whole hull. Used by the path validator
         /// to measure gaps and to sample hull corners.
         /// </summary>
         [SerializeField]
         private Bounds _hullBounds = new(Vector3.zero, Vector3.one);
+
+        /// <summary>
+        /// The ship's physics proxy, on this object.
+        /// </summary>
+        private ShipPhysicsProxy _proxy;
+
+        /// <summary>
+        /// The ship's zones, on this object.
+        /// </summary>
+        private ShipZones _zones;
 
         /// <inheritdoc cref="_shipId"/>
         public int ShipId => _shipId;
@@ -51,8 +68,17 @@ namespace WTA.Ships
         /// <inheritdoc cref="_path"/>
         public ShipPairPath Path => _path;
 
+        /// <inheritdoc cref="_hull"/>
+        public Transform Hull => _hull;
+
         /// <inheritdoc cref="_hullBounds"/>
         public Bounds HullBounds => _hullBounds;
+
+        /// <inheritdoc cref="_proxy"/>
+        public ShipPhysicsProxy Proxy => _proxy;
+
+        /// <inheritdoc cref="_zones"/>
+        public ShipZones Zones => _zones;
 
         /// <summary>
         /// The pose this ship follows: the path's hauler or raider pose, by <see cref="Role"/>.
@@ -60,10 +86,12 @@ namespace WTA.Ships
         public IShipPose Pose => _role == ShipRole.Hauler ? _path.Hauler : _path.Raider;
 
         /// <summary>
-        /// Adds the ship to the registry.
+        /// Finds the proxy and zones and adds the ship to the registry.
         /// </summary>
         private void Awake()
         {
+            _proxy = GetComponent<ShipPhysicsProxy>();
+            _zones = GetComponent<ShipZones>();
             ShipRegistry.Register(this);
         }
 
