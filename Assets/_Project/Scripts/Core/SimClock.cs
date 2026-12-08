@@ -66,6 +66,12 @@ namespace WTA.Core
         }
 
         /// <summary>
+        /// True on a peer that runs the server and no client (the dedicated server, or the editor
+        /// acting as one).
+        /// </summary>
+        public static bool IsServerOnly => _networkManager != null && _networkManager.IsServerStarted && !_networkManager.IsClientStarted;
+
+        /// <summary>
         /// True if <see cref="Offset"/> comes from a reconcile rather than an estimate. Always
         /// true on the server, where the offset is zero by definition.
         /// </summary>
@@ -112,6 +118,12 @@ namespace WTA.Core
         /// Seconds per tick (1/30 at the configured tick rate).
         /// </summary>
         public static double TickDelta => _networkManager.TimeManager.TickDelta;
+
+        /// <summary>
+        /// How far this frame is between the last tick and the next, from 0 to 1. Drawing code
+        /// uses it to blend between the last two tick results.
+        /// </summary>
+        public static float TickFraction => (float)_networkManager.TimeManager.GetTickPercentAsDouble();
 
         /// <summary>
         /// True while a client is replaying old ticks after a correction from the server.

@@ -59,6 +59,11 @@ namespace WTA.Ships
         /// </summary>
         private ShipZones _zones;
 
+        /// <summary>
+        /// Every SpawnPoint under the ship, as ship-local feet position and facing.
+        /// </summary>
+        private Pose[] _spawnPoses = System.Array.Empty<Pose>();
+
         /// <inheritdoc cref="_shipId"/>
         public int ShipId => _shipId;
 
@@ -80,18 +85,29 @@ namespace WTA.Ships
         /// <inheritdoc cref="_zones"/>
         public ShipZones Zones => _zones;
 
+        /// <inheritdoc cref="_spawnPoses"/>
+        public System.Collections.Generic.IReadOnlyList<Pose> SpawnPoses => _spawnPoses;
+
         /// <summary>
         /// The pose this ship follows: the path's hauler or raider pose, by <see cref="Role"/>.
         /// </summary>
         public IShipPose Pose => _role == ShipRole.Hauler ? _path.Hauler : _path.Raider;
 
         /// <summary>
-        /// Finds the proxy and zones and adds the ship to the registry.
+        /// Finds the proxy and zones, caches the spawn markers in ship-local space (before the
+        /// ship first moves) and adds the ship to the registry.
         /// </summary>
         private void Awake()
         {
             _proxy = GetComponent<ShipPhysicsProxy>();
             _zones = GetComponent<ShipZones>();
+            SpawnPoint[] markers = GetComponentsInChildren<SpawnPoint>(true);
+            _spawnPoses = new Pose[markers.Length];
+            for (int i = 0; i < markers.Length; i++)
+            {
+                Transform marker = markers[i].transform;
+                _spawnPoses[i] = new Pose(transform.InverseTransformPoint(marker.position), Quaternion.Inverse(transform.rotation) * marker.rotation);
+            }
             ShipRegistry.Register(this);
         }
 

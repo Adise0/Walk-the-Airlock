@@ -28,6 +28,21 @@ namespace WTA.Ships
         private float _hullZoneDistance = 3f;
 
         /// <summary>
+        /// Margin of the frame transition rule, in metres: a body enters this ship's frame once it
+        /// is this far inside the zone and leaves once it is this far outside, so it can't flicker
+        /// between frames at the edge.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _transitionMargin = 0.3f;
+
+        /// <summary>
+        /// How much of the ship's motion (its fictitious acceleration) bodies aboard don't feel,
+        /// from 0 (all of it) to 1 (none).
+        /// </summary>
+        [SerializeField, Range(0f, 1f)]
+        private float _inertialDampening = 0.25f;
+
+        /// <summary>
         /// Reused buffer for proxy overlaps.
         /// </summary>
         private readonly Collider[] _overlaps = new Collider[MaxOverlaps];
@@ -49,6 +64,12 @@ namespace WTA.Ships
 
         /// <inheritdoc cref="_hullZoneDistance"/>
         public float HullZoneDistance => _hullZoneDistance;
+
+        /// <inheritdoc cref="_transitionMargin"/>
+        public float TransitionMargin => _transitionMargin;
+
+        /// <inheritdoc cref="_inertialDampening"/>
+        public float InertialDampening => _inertialDampening;
 
         /// <summary>
         /// Finds the proxy and every volume under the ship, and caches each volume's pose in

@@ -400,6 +400,7 @@ GameObject:
   - component: {fileID: 505141536}
   - component: {fileID: 505141535}
   - component: {fileID: 505141543}
+  - component: {fileID: 505141544}
   m_Layer: 0
   m_Name: NetworkManager
   m_TagString: Untagged
@@ -572,6 +573,20 @@ MonoBehaviour:
   _frameRate: 500
   _shareIds: 1
   _startOnHeadless: 0
+--- !u!114 &505141544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505141534}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 923b83f28c7e64b4792aa5c6f882e494, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Session.PlayerSpawner
+  _playerPrefab: {fileID: 1113579726622345118, guid: 0bbcaf1e7caec6d46a3b6a8c1da765c5, type: 3}
+  _config: {fileID: 11400000, guid: 5641f19d2b57d844ca002b0d18a598f0, type: 2}
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d3bfd6e53224314c9231c375e9ee417, type: 3}
+  m_Name: PlayerTuning
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Player.PlayerTuning
+  _walkSpeed: 5
+  _sprintSpeed: 8
+  _groundAcceleration: 60
+  _airAcceleration: 10
+  _jumpSpeed: 5
+  _uprightTurnSpeed: 180
+  _floatThrust: 4
+  _floatBrake: 6
+  _bootReach: 0.25
+  _bootKeep: 0.5
+  _bootPull: 30
+  _bootHold: 8
+  _bootTurnSpeed: 270
+  _capsuleRadius: 0.4
+  _capsuleHeight: 1.8
+  _eyeHeight: 0.7
+  _mouseSensitivity: 0.1
+  _rollSpeed: 90
+  _fieldOfView: 85
+  _carryWalkMultiplier: 0.7
+  _carryThrustMultiplier: 0.6
+  _throwSpeed: 6
+  _throwRecoil: 1.5
+  _lostDistance: 150
+  _respawnDelay: 3
