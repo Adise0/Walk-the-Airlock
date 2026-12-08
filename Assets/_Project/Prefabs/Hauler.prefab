@@ -1225,7 +1225,7 @@ Transform:
   m_GameObject: {fileID: 3647696689408332969}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5, z: 12.42}
+  m_LocalPosition: {x: 0, y: 5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1243,7 +1243,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec363f4a45cd54a428171b1498f2df92, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WTA.Ships.GravityZone
-  _size: {x: 15.4, y: 10, z: 14.55}
+  _size: {x: 15.4, y: 10, z: 39.4}
   _strength: 15
 --- !u!1 &3871796563427724120
 GameObject:
