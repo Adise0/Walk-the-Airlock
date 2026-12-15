@@ -19,7 +19,6 @@ MonoBehaviour:
   _jumpSpeed: 5
   _uprightTurnSpeed: 180
   _floatThrust: 4
-  _floatBrake: 6
   _bootReach: 0.25
   _bootKeep: 0.5
   _bootPull: 30

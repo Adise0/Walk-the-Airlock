@@ -43,7 +43,7 @@ namespace WTA.Player
         public bool Down;
 
         /// <summary>
-        /// Shift is held: sprint on foot or on magboots, brake while floating.
+        /// Shift is held: sprint on foot or on magboots. Does nothing while floating.
         /// </summary>
         public bool Sprint;
 

@@ -66,15 +66,13 @@ namespace WTA.Player
         /// Gathers what the modes need. In a ship: gravity, felt motion (fictitious acceleration at
         /// the body's world position with its velocity relative to the ship, turned back into ship
         /// axes and scaled by (1 − inertial dampening)) and, when the boots could hold, the nearby
-        /// hull. In the world: only the velocity floating brakes toward.
+        /// hull. In the world there is none of that.
         /// </summary>
         private static MotorContext BuildContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, long tick, float delta)
         {
             ShipRoot ship = body.Ship;
-            if (ship == null)
-                return new MotorContext(body, look, input, tuning, null, Vector3.zero, Vector3.zero, NearestShipVelocity(body.Position, tick), false, Vector3.up, 0f, delta);
-            if (!ship.Pose.IsReady)
-                return new MotorContext(body, look, input, tuning, ship, Vector3.zero, Vector3.zero, Vector3.zero, false, Vector3.up, 0f, delta);
+            if (ship == null || !ship.Pose.IsReady)
+                return new MotorContext(body, look, input, tuning, ship, Vector3.zero, Vector3.zero, false, Vector3.up, 0f, delta);
 
             Vector3 local = body.Position;
             Vector3 gravity = ship.Zones.GetGravity(local);
@@ -89,28 +87,7 @@ namespace WTA.Player
             float surfaceDistance = 0f;
             if (bootsOn && gravity == Vector3.zero)
                 hasSurface = ship.Zones.TryGetSurface(local, tuning.CapsuleHeight * 0.5f + tuning.BootKeep, out surfaceUp, out surfaceDistance);
-            return new MotorContext(body, look, input, tuning, ship, gravity, fictitious, Vector3.zero, hasSurface, surfaceUp, surfaceDistance, delta);
-        }
-
-        /// <summary>
-        /// The world velocity of the nearest ship at a world point, or zero if no ship is ready.
-        /// </summary>
-        private static Vector3 NearestShipVelocity(Vector3 worldPoint, long tick)
-        {
-            ShipRoot nearest = null;
-            float nearestDistance = float.MaxValue;
-            foreach (ShipRoot ship in ShipRegistry.All)
-            {
-                if (!ship.Pose.IsReady)
-                    continue;
-                ship.Pose.GetPose(tick, out Vector3 shipPosition, out _);
-                float distance = Vector3.Distance(worldPoint, shipPosition);
-                if (distance >= nearestDistance)
-                    continue;
-                nearest = ship;
-                nearestDistance = distance;
-            }
-            return nearest == null ? Vector3.zero : ShipKinematics.PointVelocity(nearest.Pose, tick, worldPoint);
+            return new MotorContext(body, look, input, tuning, ship, gravity, fictitious, hasSurface, surfaceUp, surfaceDistance, delta);
         }
     }
 }

@@ -48,13 +48,6 @@ namespace WTA.Player
         public readonly Vector3 Fictitious;
 
         /// <summary>
-        /// The velocity floating brakes toward: zero in a ship's frame (rest on the ship); in the
-        /// world, the nearest ship's velocity at the body, so braking holds still relative to the
-        /// ships instead of falling behind them.
-        /// </summary>
-        public readonly Vector3 RestVelocity;
-
-        /// <summary>
         /// True if a hull surface is within magboot keep range. Only queried in a ship's frame,
         /// with no gravity and the boots on.
         /// </summary>
@@ -78,7 +71,7 @@ namespace WTA.Player
         /// <summary>
         /// Fills every field.
         /// </summary>
-        public MotorContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, ShipRoot ship, Vector3 gravity, Vector3 fictitious, Vector3 restVelocity, bool hasSurface, Vector3 surfaceUp, float surfaceDistance, float delta)
+        public MotorContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, ShipRoot ship, Vector3 gravity, Vector3 fictitious, bool hasSurface, Vector3 surfaceUp, float surfaceDistance, float delta)
         {
             Body = body;
             Look = look;
@@ -87,7 +80,6 @@ namespace WTA.Player
             Ship = ship;
             Gravity = gravity;
             Fictitious = fictitious;
-            RestVelocity = restVelocity;
             HasSurface = hasSurface;
             SurfaceUp = surfaceUp;
             SurfaceDistance = surfaceDistance;

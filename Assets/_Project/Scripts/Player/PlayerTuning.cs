@@ -58,12 +58,6 @@ namespace WTA.Player
         private float _floatThrust = 4f;
 
         /// <summary>
-        /// Braking toward rest in the current frame while floating, in m/s².
-        /// </summary>
-        [SerializeField, Min(0f)]
-        private float _floatBrake = 6f;
-
-        /// <summary>
         /// How far beyond standing height magboots can lock onto a surface, in metres.
         /// </summary>
         [Header("Magboots")]
@@ -191,9 +185,6 @@ namespace WTA.Player
 
         /// <inheritdoc cref="_floatThrust"/>
         public float FloatThrust => _floatThrust;
-
-        /// <inheritdoc cref="_floatBrake"/>
-        public float FloatBrake => _floatBrake;
 
         /// <inheritdoc cref="_bootReach"/>
         public float BootReach => _bootReach;
