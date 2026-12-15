@@ -6,8 +6,9 @@ namespace WTA.Ships.Editor
 {
     /// <summary>
     /// Adds a Validate button to the ShipPairPath inspector. It plays the whole path out offline,
-    /// with the approach starting a little after tick zero, every 0.1 s until the raider has been
-    /// parallel for a while, and checks two things at every sample:
+    /// with the raid starting a little after tick zero (so the wait is sampled too), every 0.1 s
+    /// until the hauler is cruising and the raider has been parallel for a while, and checks two
+    /// things at every sample:
     /// the hull boxes never come closer than the minimum gap, and no hull corner of either ship
     /// feels more fictitious acceleration than the limit.
     /// It needs the two ShipRoots in the open scene for their hull boxes. Editor only; works in
@@ -23,7 +24,8 @@ namespace WTA.Ships.Editor
         private const double SampleStep = 0.1d;
 
         /// <summary>
-        /// Seconds of path sampled before the approach starts and after it ends.
+        /// Seconds of path sampled before the raid starts, and after both the cruise ramp and the
+        /// approach end.
         /// </summary>
         private const double PaddingSeconds = 10d;
 
@@ -74,10 +76,10 @@ namespace WTA.Ships.Editor
                 return;
             }
 
-            double approachStart = PaddingSeconds;
-            double end = approachStart + config.ApproachSeconds + PaddingSeconds;
-            OfflinePose haulerPose = new(path, ShipRole.Hauler, approachStart);
-            OfflinePose raiderPose = new(path, ShipRole.Raider, approachStart);
+            double raidStart = PaddingSeconds;
+            double end = raidStart + Mathf.Max(config.ApproachSeconds, config.CruiseRampSeconds) + PaddingSeconds;
+            OfflinePose haulerPose = new(path, ShipRole.Hauler, raidStart);
+            OfflinePose raiderPose = new(path, ShipRole.Raider, raidStart);
 
             float worstGap = float.PositiveInfinity;
             double worstGapTime = 0d;
@@ -107,7 +109,7 @@ namespace WTA.Ships.Editor
             SetReport(gapOk && accelerationOk,
                 $"{(gapOk ? "OK" : "FAIL")}  closest hull gap {worstGap:F2} m at {worstGapTime:F1} s (min {config.MinHullGap} m)\n" +
                 $"{(accelerationOk ? "OK" : "FAIL")}  peak fictitious accel {worstAcceleration:F3} m/s² at {worstAccelerationTime:F1} s (max {config.MaxFictitiousAcceleration} m/s²)\n" +
-                $"Approach from {approachStart:F0} s to {approachStart + config.ApproachSeconds:F0} s, sampled every {SampleStep} s.");
+                $"Raid starts at {raidStart:F0} s: cruise ramp to {raidStart + config.CruiseRampSeconds:F0} s, approach to {raidStart + config.ApproachSeconds:F0} s, sampled every {SampleStep} s.");
         }
 
         /// <summary>
@@ -193,7 +195,7 @@ namespace WTA.Ships.Editor
         }
 
         /// <summary>
-        /// A ship's pose by tick without a session: the offline tick length and a fixed approach
+        /// A ship's pose by tick without a session: the offline tick length and a fixed raid
         /// start, so the validator can run in Edit mode.
         /// </summary>
         private sealed class OfflinePose : IShipPose
@@ -209,18 +211,18 @@ namespace WTA.Ships.Editor
             private readonly ShipRole _role;
 
             /// <summary>
-            /// When the approach starts in this run, in seconds.
+            /// When the raid starts in this run, in seconds.
             /// </summary>
-            private readonly double _approachStartSeconds;
+            private readonly double _raidStartSeconds;
 
             /// <summary>
-            /// Binds the pose to its path, ship and approach start.
+            /// Binds the pose to its path, ship and raid start.
             /// </summary>
-            public OfflinePose(ShipPairPath path, ShipRole role, double approachStartSeconds)
+            public OfflinePose(ShipPairPath path, ShipRole role, double raidStartSeconds)
             {
                 _path = path;
                 _role = role;
-                _approachStartSeconds = approachStartSeconds;
+                _raidStartSeconds = raidStartSeconds;
             }
 
             /// <inheritdoc/>
@@ -231,9 +233,9 @@ namespace WTA.Ships.Editor
             {
                 double seconds = tick * OfflineTickDelta;
                 if (_role == ShipRole.Hauler)
-                    _path.GetHaulerPose(seconds, out position, out rotation);
+                    _path.GetHaulerPose(seconds, _raidStartSeconds, out position, out rotation);
                 else
-                    _path.GetRaiderPose(seconds, _approachStartSeconds, out position, out rotation);
+                    _path.GetRaiderPose(seconds, _raidStartSeconds, out position, out rotation);
             }
         }
     }

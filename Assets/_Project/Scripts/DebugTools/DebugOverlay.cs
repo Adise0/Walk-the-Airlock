@@ -76,7 +76,7 @@ namespace WTA.DebugTools
         }
 
         /// <summary>
-        /// One ship's line: id, role, pose hash at the hash tick, and the approach start for the
+        /// One ship's line: id, role, pose hash at the hash tick, and the raid start for the
         /// raider.
         /// </summary>
         private void AppendShip(ShipRoot ship, long hashTick)
@@ -90,8 +90,8 @@ namespace WTA.DebugTools
             _text.Append($"  #{ship.ShipId} {ship.Role}: {HashPose(position, rotation):X8}");
             if (ship.Role == ShipRole.Raider)
             {
-                long start = ship.Path.ApproachStartTick;
-                _text.Append(start == ShipPairPath.NotStarted ? "  approach: waiting" : $"  approach at {start}");
+                long start = ship.Path.RaidStartTick;
+                _text.Append(start == ShipPairPath.NotStarted ? "  raid: waiting" : $"  raid start at {start}");
             }
             _text.AppendLine();
             if (ship.Proxy != null)

@@ -4,8 +4,9 @@ namespace WTA.Ships
 {
     /// <summary>
     /// Every number that shapes the two ship paths, plus the limits the path validator checks them
-    /// against. The hauler flies a perfectly straight line; the raider waits at a far offset from
-    /// it, makes one smooth approach when the crew presses start, then flies perfectly parallel.
+    /// against. Both ships wait still until the crew presses start; then the hauler ramps up to
+    /// cruise along a perfectly straight line, and the raider makes one smooth approach from a far
+    /// offset, then flies perfectly parallel.
     /// Read by <see cref="ShipPairPath"/>. Every peer reads the same asset, so nothing here is
     /// sent over the network.
     /// </summary>
@@ -43,6 +44,14 @@ namespace WTA.Ships
         private float _cruiseSpeed = 5f;
 
         /// <summary>
+        /// Seconds the hauler takes to go from still to cruise speed after the raid starts. The
+        /// peak acceleration felt aboard is 1.5 × cruise speed / this (0.75 m/s² at 5 m/s and
+        /// 10 s). ASSUMPTION: 10 s.
+        /// </summary>
+        [SerializeField, Min(1f)]
+        private float _cruiseRampSeconds = 10f;
+
+        /// <summary>
         /// Where the raider waits before the approach, in the hauler's local space (x right,
         /// y up, z forward), in metres.
         /// </summary>
@@ -63,8 +72,8 @@ namespace WTA.Ships
         private float _approachSeconds = 60f;
 
         /// <summary>
-        /// Seconds between pressing start and the raider moving. The start tick is set this far
-        /// ahead, so every client has it before it matters and nobody sees the raider jump.
+        /// Seconds between pressing start and the ships moving. The start tick is set this far
+        /// ahead, so every client has it before it matters and nobody sees a ship jump.
         /// </summary>
         [SerializeField, Min(0f)]
         private float _approachLeadSeconds = 1f;
@@ -95,6 +104,9 @@ namespace WTA.Ships
 
         /// <inheritdoc cref="_cruiseSpeed"/>
         public float CruiseSpeed => _cruiseSpeed;
+
+        /// <inheritdoc cref="_cruiseRampSeconds"/>
+        public float CruiseRampSeconds => _cruiseRampSeconds;
 
         /// <inheritdoc cref="_farOffset"/>
         public Vector3 FarOffset => _farOffset;

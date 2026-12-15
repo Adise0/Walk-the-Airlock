@@ -16,8 +16,17 @@ namespace WTA.Bodies
     /// The owner calls <see cref="TakeSnapshot"/> after each tick and <see cref="RetakeLatest"/>
     /// after a reconcile (replays may have corrected the latest result). <see cref="Drawn"/> fires
     /// after the body is placed, so the owner's camera follows the drawn body in the same frame.
+    /// Corrections: when a reconcile moves the latest result, the drawn pose doesn't jump. The
+    /// correction becomes a visual offset (frame space) that fades out over
+    /// <see cref="CorrectionEaseSeconds"/>. A correction bigger than
+    /// <see cref="MaxEasedCorrection"/> snaps instead, since easing it would look like sliding.
+    /// Only the drawing is offset; the body itself is always exactly where the simulation put it.
+    /// ASSUMPTION: a correction that changes the frame, or a frame change with an offset still
+    /// fading, snaps. Both are rare, and the offset is meaningless across frames.
     /// Sits on the visible object of a player, crate or guard. Shared by all of them.
-    /// Replaces the PoC's ShipPlayer snapshots, LateUpdate and ToWorld.
+    /// Replaces the PoC's ShipPlayer snapshots, LateUpdate and ToWorld; FishNet's own graphical
+    /// smoother can't be used because it smooths in world space toward the NetworkObject's
+    /// transform, which never carries the body.
     /// </summary>
     public class FrameBodyView : MonoBehaviour
     {
@@ -48,6 +57,20 @@ namespace WTA.Bodies
         public event Action Drawn;
 
         /// <summary>
+        /// Time constant of the correction fade, in seconds: after this long about a third of a
+        /// correction is left, after three times this about 5%. ASSUMPTION: 0.1 s.
+        /// </summary>
+        [SerializeField, Min(0.01f)]
+        private float _correctionEaseSeconds = 0.1f;
+
+        /// <summary>
+        /// Largest correction that eases, in metres; anything bigger snaps. ASSUMPTION: 1.5 m,
+        /// above a full jump's height (about 0.8 m) so a late jump eases in.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _maxEasedCorrection = 1.5f;
+
+        /// <summary>
         /// The body being drawn.
         /// </summary>
         private FrameBody _body;
@@ -63,15 +86,33 @@ namespace WTA.Bodies
         private Snapshot _latest;
 
         /// <summary>
+        /// Position offset still fading out from past corrections, in the latest frame's space.
+        /// </summary>
+        private Vector3 _offsetPosition;
+
+        /// <summary>
+        /// Rotation offset still fading out from past corrections, applied on top of the blended
+        /// rotation, in the latest frame's space.
+        /// </summary>
+        private Quaternion _offsetRotation = Quaternion.identity;
+
+        /// <inheritdoc cref="_correctionEaseSeconds"/>
+        public float CorrectionEaseSeconds => _correctionEaseSeconds;
+
+        /// <inheritdoc cref="_maxEasedCorrection"/>
+        public float MaxEasedCorrection => _maxEasedCorrection;
+
+        /// <summary>
         /// The frame of the latest snapshot: the frame the drawn body is (about to be) in.
         /// </summary>
         public int DrawnFrame => _latest.Frame;
 
         /// <summary>
-        /// The drawn body's rotation in <see cref="DrawnFrame"/>'s space this frame.
+        /// The drawn body's rotation in <see cref="DrawnFrame"/>'s space this frame, correction
+        /// offset included.
         /// </summary>
         public Quaternion DrawnRotationInFrame => _previous.Frame == _latest.Frame
-            ? Quaternion.Slerp(_previous.Rotation, _latest.Rotation, SimClock.TickFraction)
+            ? _offsetRotation * Quaternion.Slerp(_previous.Rotation, _latest.Rotation, SimClock.TickFraction)
             : _latest.Rotation;
 
         /// <summary>
@@ -83,6 +124,7 @@ namespace WTA.Bodies
             _body = body;
             _latest = Capture();
             _previous = _latest;
+            ClearOffset();
         }
 
         /// <summary>
@@ -103,19 +145,75 @@ namespace WTA.Bodies
                 return;
             _previous = _latest;
             _latest = Capture();
+            if (_latest.Frame != _previous.Frame)
+                ClearOffset();
         }
 
         /// <summary>
-        /// Recaptures the latest snapshot without shifting. Called after a reconcile.
+        /// Recaptures the latest snapshot without shifting. Called after a reconcile. A small
+        /// correction is moved into the fading offset, a big one snaps.
         /// </summary>
         public void RetakeLatest()
         {
-            if (_body != null)
-                _latest = Capture();
+            if (_body == null)
+                return;
+            Snapshot corrected = Capture();
+            if (corrected.Frame != _latest.Frame || _previous.Frame != _latest.Frame)
+                Snap(corrected);
+            else if ((_latest.Position - corrected.Position + _offsetPosition).magnitude > _maxEasedCorrection)
+                Snap(corrected);
+            else
+                Ease(corrected);
         }
 
         /// <summary>
-        /// Places this transform at the blended body pose, then raises <see cref="Drawn"/>.
+        /// Takes a correction without moving what is drawn: both snapshots move by the correction
+        /// (so the blend between them keeps its shape), and the offset grows by the opposite, so
+        /// snapshots plus offset still draw the old pose. The offset then fades out in LateUpdate.
+        /// </summary>
+        private void Ease(Snapshot corrected)
+        {
+            Vector3 deltaPosition = corrected.Position - _latest.Position;
+            Quaternion deltaRotation = corrected.Rotation * Quaternion.Inverse(_latest.Rotation);
+            _previous.Position += deltaPosition;
+            _previous.Rotation = deltaRotation * _previous.Rotation;
+            _offsetPosition -= deltaPosition;
+            _offsetRotation *= Quaternion.Inverse(deltaRotation);
+            _latest = corrected;
+        }
+
+        /// <summary>
+        /// Takes a correction by jumping to it: no offset and nothing to blend from.
+        /// </summary>
+        private void Snap(Snapshot corrected)
+        {
+            _latest = corrected;
+            _previous = corrected;
+            ClearOffset();
+        }
+
+        /// <summary>
+        /// Drops any correction still fading out.
+        /// </summary>
+        private void ClearOffset()
+        {
+            _offsetPosition = Vector3.zero;
+            _offsetRotation = Quaternion.identity;
+        }
+
+        /// <summary>
+        /// Fades the correction offset toward zero by the time since the last frame.
+        /// </summary>
+        private void FadeOffset()
+        {
+            float keep = Mathf.Exp(-Time.deltaTime / _correctionEaseSeconds);
+            _offsetPosition *= keep;
+            _offsetRotation = Quaternion.Slerp(Quaternion.identity, _offsetRotation, keep);
+        }
+
+        /// <summary>
+        /// Places this transform at the blended body pose plus the fading correction offset, then
+        /// raises <see cref="Drawn"/>.
         /// </summary>
         private void LateUpdate()
         {
@@ -127,8 +225,9 @@ namespace WTA.Bodies
             Quaternion rotation;
             if (_previous.Frame == _latest.Frame)
             {
-                position = Vector3.Lerp(_previous.Position, _latest.Position, alpha);
-                rotation = Quaternion.Slerp(_previous.Rotation, _latest.Rotation, alpha);
+                FadeOffset();
+                position = Vector3.Lerp(_previous.Position, _latest.Position, alpha) + _offsetPosition;
+                rotation = _offsetRotation * Quaternion.Slerp(_previous.Rotation, _latest.Rotation, alpha);
                 FrameMath.ToWorld(_latest.Frame, renderTick, ref position, ref rotation);
             }
             else
