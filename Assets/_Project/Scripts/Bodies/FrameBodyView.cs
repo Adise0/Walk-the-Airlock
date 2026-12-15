@@ -71,6 +71,12 @@ namespace WTA.Bodies
         private float _maxEasedCorrection = 1.5f;
 
         /// <summary>
+        /// The render tick everything on screen was last drawn at. Shared by all views, as they
+        /// all draw in the same frame.
+        /// </summary>
+        private static double _lastDrawnTick;
+
+        /// <summary>
         /// The body being drawn.
         /// </summary>
         private FrameBody _body;
@@ -125,6 +131,21 @@ namespace WTA.Bodies
             _latest = Capture();
             _previous = _latest;
             ClearOffset();
+        }
+
+        /// <summary>
+        /// Starts drawing a body, but eases in from wherever this object is drawn now instead of
+        /// jumping to the body. For a crate leaving someone's hands. This object still stands
+        /// where the last frame drew it, so that frame's ship pose applies.
+        /// </summary>
+        public void BindFromHere(FrameBody body)
+        {
+            Vector3 position = transform.position;
+            Quaternion rotation = transform.rotation;
+            Bind(body);
+            FrameMath.ToFrame(_latest.Frame, _lastDrawnTick, ref position, ref rotation);
+            _offsetPosition = position - _latest.Position;
+            _offsetRotation = rotation * Quaternion.Inverse(_latest.Rotation);
         }
 
         /// <summary>
@@ -221,6 +242,7 @@ namespace WTA.Bodies
                 return;
             float alpha = SimClock.TickFraction;
             double renderTick = SimClock.RenderTick;
+            _lastDrawnTick = renderTick;
             Vector3 position;
             Quaternion rotation;
             if (_previous.Frame == _latest.Frame)

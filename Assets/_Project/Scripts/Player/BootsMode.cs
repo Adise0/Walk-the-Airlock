@@ -45,6 +45,8 @@ namespace WTA.Player
 
             Vector3 velocity = context.Body.Velocity;
             float speed = context.Input.Sprint ? tuning.SprintSpeed : tuning.WalkSpeed;
+            if (context.Carrying)
+                speed *= tuning.CarryWalkMultiplier;
             Vector2 move = Vector2.ClampMagnitude(context.Input.Move, 1f);
             Vector3 wish = Vector3.ProjectOnPlane((forward * move.y + right * move.x) * speed, surfaceUp);
             Vector3 tangent = Vector3.MoveTowards(Vector3.ProjectOnPlane(velocity, surfaceUp), wish, tuning.GroundAcceleration * delta);

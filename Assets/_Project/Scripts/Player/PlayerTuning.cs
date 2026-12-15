@@ -141,6 +141,20 @@ namespace WTA.Player
         private float _carryThrustMultiplier = 0.6f;
 
         /// <summary>
+        /// Where a carried crate's centre is, from the body's centre in body axes. It leaves the
+        /// hands from here, and others see it here. Forward must stay above capsule radius plus
+        /// half a crate, or letting go pushes the player away.
+        /// </summary>
+        [SerializeField]
+        private Vector3 _carryPoint = new(0f, 0.2f, 1f);
+
+        /// <summary>
+        /// Where the carrier sees the crate, from the eyes in view axes.
+        /// </summary>
+        [SerializeField]
+        private Vector3 _carryViewPoint = new(0f, -0.6f, 1f);
+
+        /// <summary>
         /// Speed a thrown crate leaves with, in m/s.
         /// </summary>
         [SerializeField, Min(0f)]
@@ -224,6 +238,12 @@ namespace WTA.Player
 
         /// <inheritdoc cref="_carryThrustMultiplier"/>
         public float CarryThrustMultiplier => _carryThrustMultiplier;
+
+        /// <inheritdoc cref="_carryPoint"/>
+        public Vector3 CarryPoint => _carryPoint;
+
+        /// <inheritdoc cref="_carryViewPoint"/>
+        public Vector3 CarryViewPoint => _carryViewPoint;
 
         /// <inheritdoc cref="_throwSpeed"/>
         public float ThrowSpeed => _throwSpeed;

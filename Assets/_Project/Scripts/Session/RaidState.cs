@@ -12,9 +12,8 @@ namespace WTA.Session
     /// included. For now that's only when the raid starts (the hauler starts moving and the raider
     /// starts its approach); "raid ended" will live here too (M8). It pushes the start into the
     /// ShipPairPath on every peer, so the path stays free of networking.
-    /// A scene NetworkObject in the raid scene. The ship's start console (M5) calls
-    /// <see cref="StartRaid"/> on the server. Until then the temporary DevApproachKey calls
-    /// <see cref="RequestStartRaid"/> from a client.
+    /// A scene NetworkObject in the raid scene. The <see cref="StartConsole"/> next to it calls
+    /// <see cref="StartRaid"/> on the server.
     /// New in the slice: the PoC's ships moved from the first tick.
     /// </summary>
     public class RaidState : NetworkBehaviour
@@ -62,15 +61,6 @@ namespace WTA.Session
                 return;
             long leadTicks = (long)Math.Ceiling(_path.Config.ApproachLeadSeconds / SimClock.TickDelta);
             _raidStartTick.Value = SimClock.SimTick + leadTicks;
-        }
-
-        /// <summary>
-        /// Asks the server to start the raid. Any client may ask.
-        /// </summary>
-        [ServerRpc(RequireOwnership = false)]
-        public void RequestStartRaid()
-        {
-            StartRaid();
         }
 
         /// <summary>

@@ -5,7 +5,7 @@ namespace WTA.Player
 {
     /// <summary>
     /// One tick of a player's input, sent from the owner to the server and replayed on
-    /// corrections. Movement, look and magboots; interaction and carrying add theirs in M5.
+    /// corrections. Movement, look, magboots, interaction and carrying.
     /// Built by PlayerSim from PlayerInputReader and PlayerLook; consumed by PlayerSim's replicate.
     /// Replaces the PoC's ShipPlayerInput.
     /// </summary>
@@ -53,6 +53,31 @@ namespace WTA.Player
         public bool BootsToggle;
 
         /// <summary>
+        /// F was pressed since the last tick.
+        /// </summary>
+        public bool InteractPressed;
+
+        /// <summary>
+        /// F is held.
+        /// </summary>
+        public bool InteractHeld;
+
+        /// <summary>
+        /// Id of the interactable the owner aims at, or -1.
+        /// </summary>
+        public int InteractTarget;
+
+        /// <summary>
+        /// G was pressed since the last tick: let go of the crate.
+        /// </summary>
+        public bool DropPressed;
+
+        /// <summary>
+        /// The left mouse button was pressed since the last tick: throw the crate.
+        /// </summary>
+        public bool ThrowPressed;
+
+        /// <summary>
         /// FishNet's tick for this input.
         /// </summary>
         private uint _tick;
@@ -69,8 +94,7 @@ namespace WTA.Player
 
     /// <summary>
     /// A player's state after a tick, sent by the server so the owner can correct its prediction
-    /// and other clients can draw it. Body values are in the frame's space. Carrying and
-    /// interaction add theirs in M5.
+    /// and other clients can draw it. Body values are in the frame's space.
     /// Created by PlayerSim.CreateReconcile; applied by its reconcile.
     /// Replaces the PoC's ShipPlayerState.
     /// </summary>
@@ -116,6 +140,21 @@ namespace WTA.Player
         /// lost, so the server's choice reaches the owner well before the respawn.
         /// </summary>
         public int RespawnIndex;
+
+        /// <summary>
+        /// Id of the interactable F is being held on, or -1.
+        /// </summary>
+        public int HoldTarget;
+
+        /// <summary>
+        /// Ticks F has been held on it.
+        /// </summary>
+        public int HoldTicks;
+
+        /// <summary>
+        /// Id of what the player carries, or -1.
+        /// </summary>
+        public int HeldId;
 
         /// <summary>
         /// FishNet's tick for this state.

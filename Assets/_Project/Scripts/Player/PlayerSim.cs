@@ -7,6 +7,7 @@ using FishNet.Transporting;
 using UnityEngine;
 using WTA.Bodies;
 using WTA.Core;
+using WTA.Interaction;
 using WTA.Ships;
 
 namespace WTA.Player
@@ -22,8 +23,14 @@ namespace WTA.Player
     /// plain C#.
     /// One tick, in order: respawn if due; check for lost in space; while waiting to respawn the
     /// body only drifts; otherwise toggle the magboots, update the frame (poses at the previous
-    /// tick), turn the look into the body's frame, and move with <see cref="PlayerMotor"/>. After
-    /// the tick: snapshot for drawing and send the reconcile.
+    /// tick), turn the look into the body's frame, use what F is on
+    /// (<see cref="PlayerInteractor"/>), move with <see cref="PlayerMotor"/>, and drop or throw
+    /// what is carried. While carrying, F with nothing else to use secures the crate to the crew
+    /// ship. After the tick: snapshot for drawing, show what is carried
+    /// (<see cref="PlayerCarry"/>) and send the reconcile.
+    /// Carrying: the held id is predicted state, so picking up and letting go show at once. The
+    /// server does the same to the real crate; if it disagrees (someone else was first), the next
+    /// reconcile corrects the held id.
     /// Spawning: the server picks the first free SpawnPoint on the crew ship and puts its index in
     /// a SyncVar set before the spawn message goes out, so every peer places the body at the same
     /// spot before the first tick.
@@ -34,7 +41,7 @@ namespace WTA.Player
     /// On the player prefab, spawned by the Session layer's PlayerSpawner.
     /// Replaces the PoC's ShipPlayer (minus seats, helm and fighters).
     /// </summary>
-    public class PlayerSim : NetworkBehaviour
+    public class PlayerSim : NetworkBehaviour, IInteractor
     {
         /// <summary>
         /// A spawn point counts as taken if another player's body is this close, in metres.
@@ -83,6 +90,18 @@ namespace WTA.Player
         private PlayerCameraRig _cameraRig;
 
         /// <summary>
+        /// What the owner aims at. Enabled for the owner only.
+        /// </summary>
+        [SerializeField]
+        private PlayerTargeting _targeting;
+
+        /// <summary>
+        /// The hands.
+        /// </summary>
+        [SerializeField]
+        private PlayerCarry _carry;
+
+        /// <summary>
         /// Index of the crew ship's spawn point this player started at, chosen by the server.
         /// </summary>
         private readonly SyncVar<int> _spawnIndex = new(-1);
@@ -118,6 +137,33 @@ namespace WTA.Player
         private int _respawnIndex = -1;
 
         /// <summary>
+        /// Id of the interactable F is being held on, or -1.
+        /// </summary>
+        private int _holdTarget = InteractionQuery.NoTarget;
+
+        /// <summary>
+        /// Ticks F has been held on it.
+        /// </summary>
+        private int _holdTicks;
+
+        /// <summary>
+        /// Id of what is carried, or <see cref="InteractionQuery.NoTarget"/>.
+        /// </summary>
+        private int _heldId = InteractionQuery.NoTarget;
+
+        /// <summary>
+        /// Velocity something was let go with this tick, in the body's frame; null if nothing was.
+        /// For showing it fly off; not part of the simulation.
+        /// </summary>
+        private Vector3? _releaseVelocity;
+
+        /// <summary>
+        /// Pose something was secured at this tick, in the body's frame; null if nothing was. For
+        /// showing it there; not part of the simulation.
+        /// </summary>
+        private Pose? _securedPose;
+
+        /// <summary>
         /// Set by a respawn outside a replay, so the next post-tick restarts the drawing there
         /// (and, for the owner, the look) instead of blending across the teleport.
         /// </summary>
@@ -142,6 +188,24 @@ namespace WTA.Player
         /// True while lost and waiting to respawn.
         /// </summary>
         public bool IsLost => _respawnAtTick != 0;
+
+        /// <inheritdoc/>
+        public int InteractorId => ObjectId;
+
+        /// <summary>
+        /// What interactables may know about this player right now.
+        /// </summary>
+        public InteractContext InteractContext => new(ObjectId, _heldId, _body.Frame, _body.Position);
+
+        /// <summary>
+        /// True while carrying something.
+        /// </summary>
+        public bool IsCarrying => _heldId != InteractionQuery.NoTarget;
+
+        /// <summary>
+        /// True if what is carried can be let go here: it isn't stuck in a wall or another body.
+        /// </summary>
+        public bool CanRelease => PlayerCarry.TryGetHeld(_heldId, out ICarryable held) && _carry.HasRoom(_body, held);
 
         /// <summary>
         /// Creates the body and hooks into the tick, on every peer.
@@ -183,6 +247,7 @@ namespace WTA.Player
             _input.enabled = true;
             _look.enabled = true;
             _cameraRig.enabled = true;
+            _targeting.enabled = true;
         }
 
         /// <summary>
@@ -193,10 +258,54 @@ namespace WTA.Player
             _input.enabled = false;
             _look.enabled = false;
             _cameraRig.enabled = false;
+            _targeting.enabled = false;
         }
 
         /// <summary>
-        /// Unhooks from the tick and destroys the body.
+        /// How far along the hold on an interactable is, from 0 to 1. Zero if F isn't held on it.
+        /// </summary>
+        public float GetHoldProgress(IInteractable target)
+        {
+            return HoldProgress(target.InteractableId, target.HoldSeconds);
+        }
+
+        /// <summary>
+        /// For the owner's prompt: true if what is carried can be secured where they look now, with
+        /// how far along the hold is. If something is in the way there, <paramref name="blocked"/>
+        /// is set.
+        /// </summary>
+        public bool CanSecure(out float progress, out bool blocked)
+        {
+            progress = 0f;
+            blocked = false;
+            if (_look.LookFrame != _body.Frame || !PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
+                return false;
+            progress = HoldProgress(_heldId, held.SecureSeconds);
+            return _carry.TryGetSecurePose(_body, _look.LookRotation, held, out _, out blocked);
+        }
+
+        /// <summary>
+        /// The hold's progress from 0 to 1 if it is on this id, else 0.
+        /// </summary>
+        private float HoldProgress(int id, float seconds)
+        {
+            if (_holdTarget != id || seconds <= 0f)
+                return 0f;
+            return Mathf.Clamp01(_holdTicks * (float)TimeManager.TickDelta / seconds);
+        }
+
+        /// <summary>
+        /// The player is leaving: what they carried stays behind where they were. It goes to the
+        /// middle of the body, the one spot sure to be clear of walls.
+        /// </summary>
+        public override void OnStopServer()
+        {
+            if (PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
+                held.ReleaseServer(_body.Frame, new Pose(_body.Position, _body.Rotation), _body.Velocity);
+        }
+
+        /// <summary>
+        /// Unhooks from the tick, empties the hands and destroys the body.
         /// </summary>
         public override void OnStopNetwork()
         {
@@ -204,6 +313,9 @@ namespace WTA.Player
             TimeManager.OnPostTick -= TimeManager_OnPostTick;
             PredictionManager.OnPostReconcile -= PredictionManager_OnPostReconcile;
             _players.Remove(this);
+            _heldId = InteractionQuery.NoTarget;
+            if (_body != null)
+                _carry.ShowHeld(_heldId, _body, _body.Velocity, null);
             _view.Unbind();
             _body?.Destroy();
             _body = null;
@@ -331,12 +443,15 @@ namespace WTA.Player
         {
             if (!IsOwner || !_input.enabled)
                 return default;
-            return _input.Consume(_look.LookRotation, _look.LookFrame);
+            return _input.Consume(_look.LookRotation, _look.LookFrame, _targeting.TargetId);
         }
 
         /// <summary>
         /// One simulated tick. Runs on the owner (predicting, and again when replaying after a
         /// correction), on the server (authoritative), and on other clients (from forwarded input).
+        /// Interaction is skipped on ticks with no real input: the filler input has F released,
+        /// which would break off a hold. Something picked up this tick isn't let go in the same
+        /// one.
         /// </summary>
         [Replicate]
         private void RunInputs(PlayerInput input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
@@ -364,7 +479,62 @@ namespace WTA.Player
                 _bootsOn = !_bootsOn;
             _body.UpdateFrame(previousTick);
             Quaternion look = IsValid(input.Look) ? LookInBodyFrame(input, previousTick) : _body.Rotation;
-            _mode = PlayerMotor.Step(_body, look, input, _tuning, _bootsOn, ref _attached, previousTick, delta);
+            bool wasCarrying = IsCarrying;
+            if (state.ContainsCreated())
+            {
+                if (IsCarrying && !PlayerInteractor.HasUsableTarget(InteractContext, input, previousTick))
+                    StepSecure(look, input, delta, replayed);
+                else
+                    PlayerInteractor.Step(this, InteractContext, input, ref _holdTarget, ref _holdTicks, ref _heldId, previousTick, delta, IsServerStarted);
+            }
+            _mode = PlayerMotor.Step(_body, look, input, _tuning, _bootsOn, IsCarrying, ref _attached, previousTick, delta);
+            if (wasCarrying && (input.DropPressed || input.ThrowPressed))
+                LetGo(look, input.ThrowPressed, replayed);
+        }
+
+        /// <summary>
+        /// F while carrying: after holding it long enough on a good spot of the crew ship, the
+        /// crate leaves the hands and is stuck there.
+        /// </summary>
+        private void StepSecure(Quaternion look, in PlayerInput input, float delta, bool replayed)
+        {
+            bool wants = input.InteractPressed || input.InteractHeld;
+            if (!wants || !PlayerCarry.TryGetHeld(_heldId, out ICarryable held) || !_carry.TryGetSecurePose(_body, look, held, out Pose pose, out _))
+            {
+                PlayerInteractor.BreakHold(input, ref _holdTarget, ref _holdTicks);
+                return;
+            }
+            if (!PlayerInteractor.StepHold(input, _heldId, held.SecureSeconds, ref _holdTarget, ref _holdTicks, delta))
+                return;
+            if (IsServerStarted)
+                held.SecureServer(_body.Frame, pose);
+            _heldId = InteractionQuery.NoTarget;
+            if (!replayed)
+                _securedPose = pose;
+        }
+
+        /// <summary>
+        /// Drops or throws what is carried, if it fits in front of the body. It leaves with the
+        /// body's velocity, plus the throw speed along the look when thrown. Throwing while
+        /// floating pushes the player back the other way.
+        /// </summary>
+        private void LetGo(Quaternion look, bool thrown, bool replayed)
+        {
+            if (!PlayerCarry.TryGetHeld(_heldId, out ICarryable held) || !_carry.HasRoom(_body, held))
+                return;
+            Vector3 velocity = _body.Velocity;
+            if (thrown)
+            {
+                Vector3 direction = look * Vector3.forward;
+                if (_mode == MoveMode.Float)
+                    _body.SetVelocity(velocity - direction * _tuning.ThrowRecoil);
+                velocity += direction * _tuning.ThrowSpeed;
+            }
+            if (IsServerStarted)
+                held.ReleaseServer(_body.Frame, _carry.GetReleasePose(_body), velocity);
+            _heldId = InteractionQuery.NoTarget;
+            if (!replayed)
+                _releaseVelocity = velocity;
         }
 
         /// <summary>
@@ -375,29 +545,22 @@ namespace WTA.Player
         {
             if (_body.Frame != FrameMath.World)
                 return false;
-            Vector3 position = _body.Position;
-            bool anyShip = false;
-            foreach (ShipRoot ship in ShipRegistry.All)
-            {
-                if (!ship.Pose.IsReady)
-                    continue;
-                anyShip = true;
-                ship.Pose.GetPose(tick, out Vector3 shipPosition, out _);
-                if (Vector3.Distance(position, shipPosition) <= _tuning.LostDistance)
-                    return false;
-            }
-            return anyShip;
+            return ShipRegistry.TryGetNearest(_body.Position, tick, out _, out float distance) && distance > _tuning.LostDistance;
         }
 
         /// <summary>
         /// Marks the player lost: sets the respawn tick the respawn delay ahead and leases a spawn
-        /// point for it now.
+        /// point for it now. What they carried is lost with them.
         /// </summary>
         private void BecomeLost(long tick, bool replayed)
         {
             _respawnAtTick = tick + (long)Math.Ceiling(_tuning.RespawnDelay / TimeManager.TickDelta);
             _respawnIndex = PickSpawnIndex();
             _attached = false;
+            PlayerInteractor.ResetHold(ref _holdTarget, ref _holdTicks);
+            if (IsServerStarted && PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
+                held.LoseServer();
+            _heldId = InteractionQuery.NoTarget;
             if (!replayed)
                 LostInSpace?.Invoke();
         }
@@ -430,8 +593,8 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// After every tick: restart drawing after a respawn, snapshot for drawing, then the
-        /// reconcile.
+        /// After every tick: restart drawing after a respawn, snapshot for drawing, show what is
+        /// carried, then the reconcile.
         /// </summary>
         private void TimeManager_OnPostTick()
         {
@@ -443,6 +606,9 @@ namespace WTA.Player
                     _look.ResetTo(_body.Frame, _body.Rotation);
             }
             _view.TakeSnapshot();
+            _carry.ShowHeld(_heldId, _body, _releaseVelocity ?? _body.Velocity, _securedPose);
+            _releaseVelocity = null;
+            _securedPose = null;
             CreateReconcile();
         }
 
@@ -464,6 +630,9 @@ namespace WTA.Player
                 Attached = _attached,
                 RespawnAtTick = _respawnAtTick,
                 RespawnIndex = _respawnIndex,
+                HoldTarget = _holdTarget,
+                HoldTicks = _holdTicks,
+                HeldId = _heldId,
             };
             ReconcileState(state);
         }
@@ -482,6 +651,9 @@ namespace WTA.Player
             _attached = state.Attached;
             _respawnAtTick = state.RespawnAtTick;
             _respawnIndex = state.RespawnIndex;
+            _holdTarget = state.HoldTarget;
+            _holdTicks = state.HoldTicks;
+            _heldId = state.HeldId;
         }
 
         /// <summary>

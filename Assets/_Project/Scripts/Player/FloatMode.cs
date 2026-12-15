@@ -25,7 +25,8 @@ namespace WTA.Player
 
             float vertical = (input.Up ? 1f : 0f) - (input.Down ? 1f : 0f);
             Vector3 thrust = Vector3.ClampMagnitude(context.Look * new Vector3(input.Move.x, vertical, input.Move.y), 1f);
-            context.Body.SetVelocity(context.Body.Velocity + (context.Fictitious + thrust * tuning.FloatThrust) * delta);
+            float strength = context.Carrying ? tuning.FloatThrust * tuning.CarryThrustMultiplier : tuning.FloatThrust;
+            context.Body.SetVelocity(context.Body.Velocity + (context.Fictitious + thrust * strength) * delta);
         }
     }
 }

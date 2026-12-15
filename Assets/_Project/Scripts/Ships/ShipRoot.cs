@@ -94,6 +94,19 @@ namespace WTA.Ships
         public IShipPose Pose => _role == ShipRole.Hauler ? _path.Hauler : _path.Raider;
 
         /// <summary>
+        /// The push a body aboard feels from the ship's motion, as a ship-local acceleration: the
+        /// fictitious acceleration at its position, less what the ship's inertial dampening takes
+        /// away. Position and velocity are ship-local. The pose must be ready.
+        /// </summary>
+        public Vector3 GetFeltAcceleration(double tick, Vector3 shipLocal, Vector3 velocity)
+        {
+            Pose.GetPose(tick, out Vector3 shipPosition, out Quaternion shipRotation);
+            Vector3 worldPoint = shipPosition + shipRotation * shipLocal;
+            Vector3 fictitious = ShipKinematics.FictitiousAcceleration(Pose, tick, worldPoint, shipRotation * velocity);
+            return Quaternion.Inverse(shipRotation) * fictitious * (1f - _zones.InertialDampening);
+        }
+
+        /// <summary>
         /// Finds the proxy and zones, caches the spawn markers in ship-local space (before the
         /// ship first moves) and adds the ship to the registry.
         /// </summary>

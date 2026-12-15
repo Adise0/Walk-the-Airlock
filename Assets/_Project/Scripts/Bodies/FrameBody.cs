@@ -93,8 +93,8 @@ namespace WTA.Bodies
         }
 
         /// <summary>
-        /// Sets the body's position, rotation and velocity, all in frame space. Kinematic bodies
-        /// keep no velocity.
+        /// Sets the body's position, rotation and velocity, all in frame space, and stops its
+        /// spin. Kinematic bodies keep no velocity.
         /// </summary>
         public void Place(Vector3 position, Quaternion rotation, Vector3 velocity)
         {
@@ -123,12 +123,25 @@ namespace WTA.Bodies
         }
 
         /// <summary>
+        /// What the surroundings do to a loose body moving at <paramref name="velocity"/>, as an
+        /// acceleration in frame space: the ship's gravity and felt motion aboard, nothing in the
+        /// world.
+        /// </summary>
+        public Vector3 GetSurroundingAcceleration(long tick, Vector3 velocity)
+        {
+            if (_ship == null || !_ship.Pose.IsReady)
+                return Vector3.zero;
+            Vector3 position = Position;
+            return _ship.Zones.GetGravity(position) + _ship.GetFeltAcceleration(tick, position, velocity);
+        }
+
+        /// <summary>
         /// The transition rule, run once at the start of each simulated tick with the poses at
         /// <paramref name="tick"/> (the previous tick, since the body's state is still that
         /// tick's result). In the world: if the body is inside a ship's zone shrunk by that ship's
         /// margin, it joins that ship. In a ship: if it is outside the zone grown by the margin,
-        /// it leaves to the world. Position, rotation and velocity are converted through the ship's
-        /// pose. Returns true if the frame changed.
+        /// it leaves to the world. Position, rotation, velocity and spin are converted through the
+        /// ship's pose. Returns true if the frame changed.
         /// If two ships qualify at once, the nearest wins, with a warning and a red line drawn to
         /// both; the path validator's gap rule should make that impossible.
         /// </summary>
@@ -178,9 +191,12 @@ namespace WTA.Bodies
             Vector3 position = worldPosition;
             Quaternion rotation = Body.rotation;
             Vector3 velocity = FrameMath.VelocityToFrame(best.ShipId, tick, worldPosition, Body.linearVelocity);
+            Vector3 spin = Body.angularVelocity - ShipKinematics.AngularVelocity(best.Pose, tick);
+            spin = FrameMath.RotationToFrame(best.ShipId, tick, Quaternion.identity) * spin;
             FrameMath.ToFrame(best.ShipId, tick, ref position, ref rotation);
             SetFrame(best.ShipId);
             Place(position, rotation, velocity);
+            Body.angularVelocity = spin;
             return true;
         }
 
@@ -196,9 +212,12 @@ namespace WTA.Bodies
             Vector3 position = local;
             Quaternion rotation = Rotation;
             Vector3 velocity = FrameMath.VelocityToWorld(ship, tick, local, Body.linearVelocity);
+            Vector3 spin = FrameMath.RotationToWorld(ship, tick, Quaternion.identity) * Body.angularVelocity;
+            spin += ShipKinematics.AngularVelocity(_ship.Pose, tick);
             FrameMath.ToWorld(ship, tick, ref position, ref rotation);
             SetFrame(FrameMath.World);
             Place(position, rotation, velocity);
+            Body.angularVelocity = spin;
             return true;
         }
 

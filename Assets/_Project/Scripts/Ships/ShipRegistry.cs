@@ -52,5 +52,27 @@ namespace WTA.Ships
         {
             return _ships.TryGetValue(shipId, out ship);
         }
+
+        /// <summary>
+        /// Finds the ship whose origin is closest to a world point at a tick, and how far away it
+        /// is in metres. False if no ship is ready.
+        /// </summary>
+        public static bool TryGetNearest(Vector3 worldPoint, double tick, out ShipRoot nearest, out float distance)
+        {
+            nearest = null;
+            distance = float.MaxValue;
+            foreach (ShipRoot ship in _ships.Values)
+            {
+                if (!ship.Pose.IsReady)
+                    continue;
+                ship.Pose.GetPose(tick, out Vector3 shipPosition, out _);
+                float shipDistance = Vector3.Distance(worldPoint, shipPosition);
+                if (shipDistance >= distance)
+                    continue;
+                nearest = ship;
+                distance = shipDistance;
+            }
+            return nearest != null;
+        }
     }
 }

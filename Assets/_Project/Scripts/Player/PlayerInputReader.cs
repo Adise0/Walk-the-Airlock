@@ -31,6 +31,21 @@ namespace WTA.Player
         private bool _bootsPressed;
 
         /// <summary>
+        /// Interact was pressed since the last tick.
+        /// </summary>
+        private bool _interactPressed;
+
+        /// <summary>
+        /// Drop was pressed since the last tick.
+        /// </summary>
+        private bool _dropPressed;
+
+        /// <summary>
+        /// Throw was pressed since the last tick.
+        /// </summary>
+        private bool _throwPressed;
+
+        /// <summary>
         /// Mouse movement this frame, in counts. Zero while the cursor is free.
         /// </summary>
         public Vector2 LookDelta => Cursor.lockState == CursorLockMode.Locked ? _input.Gameplay.Look.ReadValue<Vector2>() : Vector2.zero;
@@ -75,7 +90,8 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// Latches presses, frees the cursor on Esc and locks it again on a click.
+        /// Latches presses, frees the cursor on Esc and locks it again on a click. A click only
+        /// throws if the cursor was already locked.
         /// </summary>
         private void Update()
         {
@@ -83,6 +99,12 @@ namespace WTA.Player
                 _jumpPressed = true;
             if (_input.Gameplay.Boots.WasPressedThisFrame())
                 _bootsPressed = true;
+            if (_input.Gameplay.Interact.WasPressedThisFrame())
+                _interactPressed = true;
+            if (_input.Gameplay.Drop.WasPressedThisFrame())
+                _dropPressed = true;
+            if (_input.Gameplay.Throw.WasPressedThisFrame() && Cursor.lockState == CursorLockMode.Locked)
+                _throwPressed = true;
             if (_input.Gameplay.Pause.WasPressedThisFrame())
                 SetCursorLocked(false);
             else if (Cursor.lockState != CursorLockMode.Locked && WasClicked())
@@ -100,9 +122,10 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// This tick's input, with the given look, and clears the latched presses.
+        /// This tick's input, with the given look and aimed-at interactable, and clears the latched
+        /// presses.
         /// </summary>
-        public PlayerInput Consume(Quaternion look, int lookFrame)
+        public PlayerInput Consume(Quaternion look, int lookFrame, int interactTarget)
         {
             PlayerInput input = new()
             {
@@ -114,9 +137,17 @@ namespace WTA.Player
                 Down = _input.Gameplay.Down.IsPressed(),
                 Sprint = _input.Gameplay.Sprint.IsPressed(),
                 BootsToggle = _bootsPressed,
+                InteractPressed = _interactPressed,
+                InteractHeld = _input.Gameplay.Interact.IsPressed(),
+                InteractTarget = interactTarget,
+                DropPressed = _dropPressed,
+                ThrowPressed = _throwPressed,
             };
             _jumpPressed = false;
             _bootsPressed = false;
+            _interactPressed = false;
+            _dropPressed = false;
+            _throwPressed = false;
             return input;
         }
 

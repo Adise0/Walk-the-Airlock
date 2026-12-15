@@ -25,9 +25,9 @@ namespace WTA.Player
         /// tick whose ship poses apply (the previous one, as the body still holds its result).
         /// <paramref name="attached"/> is whether the boots held last tick, and is updated.
         /// </summary>
-        public static MoveMode Step(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, ref bool attached, long tick, float delta)
+        public static MoveMode Step(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, ref bool attached, long tick, float delta)
         {
-            MotorContext context = BuildContext(body, look, input, tuning, bootsOn, tick, delta);
+            MotorContext context = BuildContext(body, look, input, tuning, bootsOn, carrying, tick, delta);
             if (context.Gravity != Vector3.zero)
             {
                 attached = false;
@@ -63,31 +63,25 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// Gathers what the modes need. In a ship: gravity, felt motion (fictitious acceleration at
-        /// the body's world position with its velocity relative to the ship, turned back into ship
-        /// axes and scaled by (1 − inertial dampening)) and, when the boots could hold, the nearby
-        /// hull. In the world there is none of that.
+        /// Gathers what the modes need. In a ship: gravity, the ship's felt motion and, when the
+        /// boots could hold, the nearby hull. In the world there is none of that.
         /// </summary>
-        private static MotorContext BuildContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, long tick, float delta)
+        private static MotorContext BuildContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, long tick, float delta)
         {
             ShipRoot ship = body.Ship;
             if (ship == null || !ship.Pose.IsReady)
-                return new MotorContext(body, look, input, tuning, ship, Vector3.zero, Vector3.zero, false, Vector3.up, 0f, delta);
+                return new MotorContext(body, look, input, tuning, ship, Vector3.zero, Vector3.zero, false, Vector3.up, 0f, carrying, delta);
 
             Vector3 local = body.Position;
             Vector3 gravity = ship.Zones.GetGravity(local);
-            ship.Pose.GetPose(tick, out Vector3 shipPosition, out Quaternion shipRotation);
-            Vector3 worldPoint = shipPosition + shipRotation * local;
-            Vector3 relativeVelocity = shipRotation * body.Velocity;
-            Vector3 fictitiousWorld = ShipKinematics.FictitiousAcceleration(ship.Pose, tick, worldPoint, relativeVelocity);
-            Vector3 fictitious = Quaternion.Inverse(shipRotation) * fictitiousWorld * (1f - ship.Zones.InertialDampening);
+            Vector3 fictitious = ship.GetFeltAcceleration(tick, local, body.Velocity);
 
             bool hasSurface = false;
             Vector3 surfaceUp = Vector3.up;
             float surfaceDistance = 0f;
             if (bootsOn && gravity == Vector3.zero)
                 hasSurface = ship.Zones.TryGetSurface(local, tuning.CapsuleHeight * 0.5f + tuning.BootKeep, out surfaceUp, out surfaceDistance);
-            return new MotorContext(body, look, input, tuning, ship, gravity, fictitious, hasSurface, surfaceUp, surfaceDistance, delta);
+            return new MotorContext(body, look, input, tuning, ship, gravity, fictitious, hasSurface, surfaceUp, surfaceDistance, carrying, delta);
         }
     }
 }

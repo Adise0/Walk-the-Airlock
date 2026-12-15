@@ -64,6 +64,11 @@ namespace WTA.Player
         public readonly float SurfaceDistance;
 
         /// <summary>
+        /// True while carrying something, which slows every mode.
+        /// </summary>
+        public readonly bool Carrying;
+
+        /// <summary>
         /// Seconds this tick lasts.
         /// </summary>
         public readonly float Delta;
@@ -71,7 +76,7 @@ namespace WTA.Player
         /// <summary>
         /// Fills every field.
         /// </summary>
-        public MotorContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, ShipRoot ship, Vector3 gravity, Vector3 fictitious, bool hasSurface, Vector3 surfaceUp, float surfaceDistance, float delta)
+        public MotorContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, ShipRoot ship, Vector3 gravity, Vector3 fictitious, bool hasSurface, Vector3 surfaceUp, float surfaceDistance, bool carrying, float delta)
         {
             Body = body;
             Look = look;
@@ -83,6 +88,7 @@ namespace WTA.Player
             HasSurface = hasSurface;
             SurfaceUp = surfaceUp;
             SurfaceDistance = surfaceDistance;
+            Carrying = carrying;
             Delta = delta;
         }
     }

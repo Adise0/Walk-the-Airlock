@@ -43,6 +43,8 @@ namespace WTA.Player
             bool grounded = Vector3.Dot(velocity, up) <= GroundedRiseTolerance && IsGrounded(context, -up);
 
             float speed = context.Input.Sprint ? tuning.SprintSpeed : tuning.WalkSpeed;
+            if (context.Carrying)
+                speed *= tuning.CarryWalkMultiplier;
             Vector2 move = Vector2.ClampMagnitude(context.Input.Move, 1f);
             Vector3 wish = (forward * move.y + right * move.x) * speed;
             Vector3 horizontal = Vector3.ProjectOnPlane(velocity, up);

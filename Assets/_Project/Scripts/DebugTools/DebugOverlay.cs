@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using WTA.Bodies;
 using WTA.Core;
+using WTA.Loot;
 using WTA.Player;
 using WTA.Ships;
 
@@ -17,7 +18,8 @@ namespace WTA.DebugTools
     /// function of the tick. Below each ship it shows how many times that ship's physics proxy
     /// stepped for the last tick: 1 normally, more right after a replay. On a client it also shows
     /// the local player: frame, movement mode, magboots, speed in the frame, and the respawn
-    /// countdown while lost in space.
+    /// countdown while lost in space. Every peer also shows how many crates it knows, where they
+    /// are and what they are worth together.
     /// Sits on a debug object in the raid scene. Compiled only in the editor and development
     /// builds. Replaces the PoC's on-screen tick readout.
     /// </summary>
@@ -80,6 +82,7 @@ namespace WTA.DebugTools
             _text.AppendLine($"SimTick {SimClock.SimTick}   RenderTick {SimClock.RenderTick:F2}");
             _text.AppendLine($"Offset {SimClock.Offset} ({(SimClock.HasExactOffset ? "exact" : "estimated")})");
             AppendLocalPlayer();
+            AppendCrates();
             _text.AppendLine($"Pose hashes at tick {hashTick}:");
             foreach (ShipRoot ship in ShipRegistry.All)
                 AppendShip(ship, hashTick);
@@ -124,6 +127,28 @@ namespace WTA.DebugTools
             _text.AppendLine($"You: {frame} | {_localPlayer.Mode} | boots {boots} | {body.Velocity.magnitude:F1} m/s");
             if (_localPlayer.IsLost)
                 _text.AppendLine($"LOST IN SPACE: respawn in {(_localPlayer.RespawnAtTick - SimClock.SimTick) * SimClock.TickDelta:F1} s");
+        }
+
+        /// <summary>
+        /// One line for all crates: how many, their total value, and how many are carried or
+        /// adrift in space. Then the haul: the secured ones and what they are worth.
+        /// </summary>
+        private void AppendCrates()
+        {
+            int value = 0;
+            int carried = 0;
+            int inSpace = 0;
+            foreach (Crate crate in Crate.All)
+            {
+                value += crate.Value;
+                if (crate.IsCarried)
+                    carried++;
+                else if (crate.Body.Frame == FrameMath.World)
+                    inSpace++;
+            }
+            _text.AppendLine($"Crates: {Crate.All.Count} | total value {value} | {carried} carried | {inSpace} in space");
+            Crate.GetSecured(out int secured, out int haul);
+            _text.AppendLine($"Secured: {secured} | haul {haul}");
         }
 
         /// <summary>

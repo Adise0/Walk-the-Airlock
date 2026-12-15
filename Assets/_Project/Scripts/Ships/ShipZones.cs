@@ -48,6 +48,11 @@ namespace WTA.Ships
         private readonly Collider[] _overlaps = new Collider[MaxOverlaps];
 
         /// <summary>
+        /// Reused buffer for proxy raycasts.
+        /// </summary>
+        private readonly RaycastHit[] _hits = new RaycastHit[MaxOverlaps];
+
+        /// <summary>
         /// The ship's physics proxy.
         /// </summary>
         private ShipPhysicsProxy _proxy;
@@ -161,6 +166,44 @@ namespace WTA.Ships
                     return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Finds the nearest hull along a ship-local ray: the point hit and the way its surface
+        /// faces, both ship-local. Bodies don't block. False if there is none within
+        /// <paramref name="distance"/>.
+        /// </summary>
+        public bool TryRaycastHull(Vector3 from, Vector3 direction, float distance, out Vector3 point, out Vector3 normal)
+        {
+            point = Vector3.zero;
+            normal = Vector3.up;
+            float nearest = float.MaxValue;
+            int count = _proxy.PhysicsScene.Raycast(_proxy.ToProxy(from), direction, _hits, distance, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (_hits[i].distance >= nearest || !_proxy.IsHullCollider(_hits[i].collider))
+                    continue;
+                nearest = _hits[i].distance;
+                point = _proxy.ToShipLocal(_hits[i].point);
+                normal = _hits[i].normal;
+            }
+            return nearest < float.MaxValue;
+        }
+
+        /// <summary>
+        /// True if no hull stands between two ship-local points. Bodies don't block.
+        /// </summary>
+        public bool HasLineOfSight(Vector3 from, Vector3 to)
+        {
+            Vector3 origin = _proxy.ToProxy(from);
+            Vector3 path = _proxy.ToProxy(to) - origin;
+            int count = _proxy.PhysicsScene.Raycast(origin, path.normalized, _hits, path.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (_proxy.IsHullCollider(_hits[i].collider))
+                    return false;
+            }
+            return true;
         }
     }
 }
