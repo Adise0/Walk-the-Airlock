@@ -22,9 +22,9 @@ namespace WTA.Player
     /// It owns the player's <see cref="FrameBody"/> (the physics body, in a ship's proxy scene or
     /// the world) and is the only class with [Replicate] and [Reconcile]; everything it calls is
     /// plain C#.
-    /// One tick, in order: respawn if due; check for lost in space; while waiting to respawn the
-    /// body only drifts; otherwise toggle the magboots, update the frame (poses at the previous
-    /// tick), turn the look into the body's frame, use what F is on
+    /// One tick, in order: respawn if due; refill health; check for dead and lost in space; while
+    /// waiting to respawn the body moves without input; otherwise toggle the magboots, update the
+    /// frame (poses at the previous tick), turn the look into the body's frame, use what F is on
     /// (<see cref="PlayerInteractor"/>), move with <see cref="PlayerMotor"/>, and drop or throw
     /// what is carried. While carrying, F with nothing else to use secures the crate to the crew
     /// ship. After the tick: snapshot for drawing, show what is carried
@@ -39,10 +39,14 @@ namespace WTA.Player
     /// respawns after a delay. The spawn point is leased the moment the player is lost (it counts
     /// as taken for everyone else) and travels in the reconcile state, so the server's choice
     /// reaches the owner long before the respawn; the owner's own pick only fills in until then.
+    /// Dying: shots take health on the server only. At zero the player is out and respawns the
+    /// same way as when lost, but what they carried falls out of their hands instead of being
+    /// lost. Health is in the reconcile state, so clients see a hit with the next correction and
+    /// then work out the death themselves.
     /// On the player prefab, spawned by the Session layer's PlayerSpawner.
     /// Replaces the PoC's ShipPlayer (minus seats, helm and fighters).
     /// </summary>
-    public class PlayerSim : NetworkBehaviour, IInteractor
+    public class PlayerSim : NetworkBehaviour, IInteractor, IShootable
     {
         /// <summary>
         /// A spawn point counts as taken if another player's body is this close, in metres.
@@ -65,6 +69,12 @@ namespace WTA.Player
         /// </summary>
         [SerializeField]
         private PlayerTuning _tuning;
+
+        /// <summary>
+        /// How much the player can take.
+        /// </summary>
+        [SerializeField]
+        private HealthConfig _healthConfig;
 
         /// <summary>
         /// Draws the body; on the visible root of the prefab.
@@ -139,7 +149,12 @@ namespace WTA.Player
         private Vector3 _surfaceUp;
 
         /// <summary>
-        /// Tick at which this lost player respawns; 0 while alive and present.
+        /// Health left.
+        /// </summary>
+        private Health _health;
+
+        /// <summary>
+        /// Tick at which this dead or lost player respawns; 0 while in play.
         /// </summary>
         private long _respawnAtTick;
 
@@ -212,9 +227,19 @@ namespace WTA.Player
         public long RespawnAtTick => _respawnAtTick;
 
         /// <summary>
-        /// True while lost and waiting to respawn.
+        /// True while dead or lost, waiting to respawn.
         /// </summary>
-        public bool IsLost => _respawnAtTick != 0;
+        public bool IsOut => _respawnAtTick != 0;
+
+        /// <summary>
+        /// True from dying to the respawn.
+        /// </summary>
+        public bool IsDead => _health.IsDead;
+
+        /// <summary>
+        /// Health left, from 0 to 1.
+        /// </summary>
+        public float HealthShare => _health.Value / _healthConfig.Max;
 
         /// <inheritdoc/>
         public int InteractorId => ObjectId;
@@ -233,7 +258,7 @@ namespace WTA.Player
         /// <summary>
         /// True while the rifle is in hand: selected, and the hands aren't full of crate.
         /// </summary>
-        public bool IsRifleOut => _slot == HotbarSlot.Rifle && !IsCarrying && !IsLost;
+        public bool IsRifleOut => _slot == HotbarSlot.Rifle && !IsCarrying && !IsOut;
 
         /// <summary>
         /// True while carrying something.
@@ -251,7 +276,9 @@ namespace WTA.Player
         public override void OnStartNetwork()
         {
             _body = CreateBody();
+            _health = Health.Full(_healthConfig);
             _players.Add(this);
+            ShootableRegistry.Register(_body.Body, this);
             TimeManager.OnTick += TimeManager_OnTick;
             TimeManager.OnPostTick += TimeManager_OnPostTick;
             PredictionManager.OnPostReconcile += PredictionManager_OnPostReconcile;
@@ -354,6 +381,8 @@ namespace WTA.Player
             _heldId = InteractionQuery.NoTarget;
             if (_body != null)
                 _carry.ShowHeld(_heldId, _body, _body.Velocity, null);
+            if (_body != null)
+                ShootableRegistry.Unregister(_body.Body);
             _view.Unbind();
             _body?.Destroy();
             _body = null;
@@ -418,7 +447,7 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// True if no other player's body is near a spawn point and no other lost player has it
+        /// True if no other player's body is near a spawn point and no other player has it
         /// leased for their respawn.
         /// </summary>
         private bool IsSpawnFree(ShipRoot ship, int index)
@@ -428,7 +457,7 @@ namespace WTA.Player
             {
                 if (other == this || other._body == null)
                     continue;
-                if (other.IsLost && other._respawnIndex == index)
+                if (other.IsOut && other._respawnIndex == index)
                     return false;
                 if (other._body.Frame == ship.ShipId && Vector3.Distance(other._body.Position, centre) < SpawnClearance)
                     return false;
@@ -503,15 +532,17 @@ namespace WTA.Player
 
             if (_rifleCooldown > 0)
                 _rifleCooldown--;
-            if (IsLost && tick >= _respawnAtTick)
+            if (IsOut && tick >= _respawnAtTick)
                 Respawn(replayed);
-            if (!IsLost && IsAdrift(previousTick))
+            _health.Step(_healthConfig, delta);
+            if (!IsOut && IsDead)
+                Die(tick);
+            if (!IsOut && IsAdrift(previousTick))
                 BecomeLost(tick, replayed);
-            if (IsLost)
+            if (IsOut)
             {
                 _body.UpdateFrame(previousTick);
-                _attached = false;
-                _mode = MoveMode.Float;
+                _mode = PlayerMotor.Step(_body, _body.Rotation, default, _tuning, false, false, ref _attached, ref _surfaceUp, previousTick, delta);
                 return;
             }
 
@@ -631,15 +662,40 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// Marks the player lost: sets the respawn tick the respawn delay ahead and leases a spawn
-        /// point for it now. What they carried is lost with them.
+        /// Takes a shot. The death, if it was the last one, follows in the player's next tick. A
+        /// player who is already out can't be hurt.
+        /// </summary>
+        public void OnShotServer(in Shot shot, in ShotHit hit)
+        {
+            if (!IsOut)
+                _health.Hurt(shot.Damage, _healthConfig);
+        }
+
+        /// <summary>
+        /// Nothing to show early: whether someone is hurt is the server's word.
+        /// </summary>
+        public void ShowShot(in Shot shot, in ShotHit hit) { }
+
+        /// <summary>
+        /// Puts a dead player out of play. What they carried falls out of their hands.
+        /// </summary>
+        private void Die(long tick)
+        {
+            LeavePlay(tick);
+            if (IsServerStarted && PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
+            {
+                Pose drop = _carry.FindDropPose(_body, held);
+                held.ReleaseServer(_body.Frame, drop, _body.Velocity);
+            }
+            _heldId = InteractionQuery.NoTarget;
+        }
+
+        /// <summary>
+        /// Puts a lost player out of play. What they carried is lost with them.
         /// </summary>
         private void BecomeLost(long tick, bool replayed)
         {
-            _respawnAtTick = tick + (long)Math.Ceiling(_tuning.RespawnDelay / TimeManager.TickDelta);
-            _respawnIndex = PickSpawnIndex();
-            _attached = false;
-            PlayerInteractor.ResetHold(ref _holdTarget, ref _holdTicks);
+            LeavePlay(tick);
             if (IsServerStarted && PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
                 held.LoseServer();
             _heldId = InteractionQuery.NoTarget;
@@ -648,13 +704,25 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// Places the body at the leased spawn point (or a fresh pick if none was leased) and
-        /// clears the respawn.
+        /// Sets the respawn tick the respawn delay ahead and leases a spawn point for it now.
+        /// </summary>
+        private void LeavePlay(long tick)
+        {
+            _respawnAtTick = tick + ToTicks(_tuning.RespawnDelay);
+            _respawnIndex = PickSpawnIndex();
+            _attached = false;
+            PlayerInteractor.ResetHold(ref _holdTarget, ref _holdTicks);
+        }
+
+        /// <summary>
+        /// Places the body at the leased spawn point (or a fresh pick if none was leased),
+        /// unhurt, and clears the respawn.
         /// </summary>
         private void Respawn(bool replayed)
         {
             int index = _respawnIndex >= 0 ? _respawnIndex : PickSpawnIndex();
             PlaceAtSpawn(index);
+            _health = Health.Full(_healthConfig);
             _respawnAtTick = 0;
             _respawnIndex = -1;
             _attached = false;
@@ -711,6 +779,7 @@ namespace WTA.Player
                 BootsOn = _bootsOn,
                 Attached = _attached,
                 SurfaceUp = _surfaceUp,
+                Health = _health,
                 RespawnAtTick = _respawnAtTick,
                 RespawnIndex = _respawnIndex,
                 HoldTarget = _holdTarget,
@@ -735,6 +804,7 @@ namespace WTA.Player
             _bootsOn = state.BootsOn;
             _attached = state.Attached;
             _surfaceUp = state.SurfaceUp;
+            _health = state.Health;
             _respawnAtTick = state.RespawnAtTick;
             _respawnIndex = state.RespawnIndex;
             _holdTarget = state.HoldTarget;

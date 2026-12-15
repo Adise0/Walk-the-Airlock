@@ -51,6 +51,12 @@ namespace WTA.Combat
         private float _impulse = 200f;
 
         /// <summary>
+        /// Players can hurt each other.
+        /// </summary>
+        [SerializeField]
+        private bool _friendlyFire = true;
+
+        /// <summary>
         /// Where the owner sees the rifle, from the eyes in view axes.
         /// </summary>
         [Header("Look")]
@@ -86,6 +92,9 @@ namespace WTA.Combat
 
         /// <inheritdoc cref="_impulse"/>
         public float Impulse => _impulse;
+
+        /// <inheritdoc cref="_friendlyFire"/>
+        public bool FriendlyFire => _friendlyFire;
 
         /// <inheritdoc cref="_viewPoint"/>
         public Vector3 ViewPoint => _viewPoint;

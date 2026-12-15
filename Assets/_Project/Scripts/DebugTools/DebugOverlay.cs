@@ -113,7 +113,7 @@ namespace WTA.DebugTools
 
         /// <summary>
         /// The local player's lines: frame, mode, magboots and speed, then the respawn countdown
-        /// while lost. Nothing on the server or before the player spawns.
+        /// while dead or lost. Nothing on the server or before the player spawns.
         /// </summary>
         private void AppendLocalPlayer()
         {
@@ -125,8 +125,8 @@ namespace WTA.DebugTools
             string frame = body.Frame == FrameMath.World ? "world" : $"ship #{body.Frame}";
             string boots = _localPlayer.BootsOn ? (_localPlayer.Attached ? "on, attached" : "on") : "off";
             _text.AppendLine($"You: {frame} | {_localPlayer.Mode} | boots {boots} | {body.Velocity.magnitude:F1} m/s");
-            if (_localPlayer.IsLost)
-                _text.AppendLine($"LOST IN SPACE: respawn in {(_localPlayer.RespawnAtTick - SimClock.SimTick) * SimClock.TickDelta:F1} s");
+            if (_localPlayer.IsOut)
+                _text.AppendLine($"{(_localPlayer.IsDead ? "DEAD" : "LOST IN SPACE")}: respawn in {(_localPlayer.RespawnAtTick - SimClock.SimTick) * SimClock.TickDelta:F1} s");
         }
 
         /// <summary>

@@ -6,7 +6,8 @@ namespace WTA.UI
     /// <summary>
     /// TEMPORARY until the real HUD (M8): draws the hotbar at the bottom of the screen, with the
     /// slot in use lit. While carrying a crate every slot is grey, since both hands are taken.
-    /// Sits on the player prefab; draws only for the owner, whose targeting is enabled.
+    /// Sits on the player prefab; draws only for the owner, whose targeting is enabled,
+    /// and not while they are dead or lost.
     /// </summary>
     public class HotbarDisplay : MonoBehaviour
     {
@@ -42,7 +43,7 @@ namespace WTA.UI
         /// </summary>
         private void OnGUI()
         {
-            if (!_targeting.enabled || _sim.Body == null)
+            if (!_targeting.enabled || _sim.Body == null || _sim.IsOut)
                 return;
             float left = (Screen.width - SlotWidth * _names.Length) * 0.5f;
             for (int i = 0; i < _names.Length; i++)

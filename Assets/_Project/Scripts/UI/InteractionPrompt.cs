@@ -8,7 +8,8 @@ namespace WTA.UI
     /// TEMPORARY until the real HUD (M8): draws the crosshair and, under it, what F does to the
     /// thing the player aims at, with the hold's progress as a percentage. Blocked uses are grey
     /// and say why. While carrying, it also shows how to secure the crate and let go.
-    /// Sits on the player prefab; draws only for the owner, whose targeting is enabled.
+    /// Sits on the player prefab; draws only for the owner, whose targeting is enabled,
+    /// and not while they are dead or lost.
     /// </summary>
     public class InteractionPrompt : MonoBehaviour
     {
@@ -39,7 +40,7 @@ namespace WTA.UI
         /// </summary>
         private void OnGUI()
         {
-            if (!_targeting.enabled || _sim.Body == null)
+            if (!_targeting.enabled || _sim.Body == null || _sim.IsOut)
                 return;
             Vector2 centre = new(Screen.width * 0.5f, Screen.height * 0.5f);
             IInteractable target = _targeting.Target;

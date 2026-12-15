@@ -122,6 +122,8 @@ namespace WTA.Player
             ShotHit hit = ShotQuery.Cast(body.Frame, eye, look * Vector3.forward, _config.Range, tick, body.Body);
             ShowShot(hit.Frame, hit.Point);
             bool hitTarget = ShootableRegistry.TryGet(hit.Body, out IShootable target);
+            if (target is PlayerSim && !_config.FriendlyFire)
+                hitTarget = false;
             Shot shot = new(ObjectId, _config.Damage, _config.Impulse);
             if (IsServerStarted)
             {

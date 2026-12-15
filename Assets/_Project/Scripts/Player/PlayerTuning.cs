@@ -174,7 +174,7 @@ namespace WTA.Player
         private float _lostDistance = 150f;
 
         /// <summary>
-        /// Seconds before a lost player respawns.
+        /// Seconds before a dead or lost player respawns.
         /// </summary>
         [SerializeField, Min(0f)]
         private float _respawnDelay = 3f;

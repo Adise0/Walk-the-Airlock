@@ -18,6 +18,7 @@ MonoBehaviour:
   _recoil: 0.4
   _damage: 25
   _impulse: 200
+  _friendlyFire: 1
   _viewPoint: {x: 0.25, y: -0.22, z: 0.6}
   _bodyPoint: {x: 0.32, y: 0.35, z: 0.45}
   _tracerSeconds: 0.08

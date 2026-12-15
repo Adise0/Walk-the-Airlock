@@ -104,16 +104,41 @@ namespace WTA.Player
         }
 
         /// <summary>
+        /// Where something falls out of a dead player's hands: in front of them, or beside or
+        /// behind them if there is no room there. If it fits nowhere, the middle of the body,
+        /// which is sure to be clear of walls.
+        /// </summary>
+        public Pose FindDropPose(FrameBody body, ICarryable held)
+        {
+            for (int turn = 0; turn < 4; turn++)
+            {
+                Quaternion rotation = body.Rotation * Quaternion.Euler(0f, 90f * turn, 0f);
+                if (HasRoom(body, held, rotation))
+                    return new Pose(body.Position + rotation * _tuning.CarryPoint, rotation);
+            }
+            return new Pose(body.Position, body.Rotation);
+        }
+
+        /// <summary>
         /// True if a held thing fits where it would be let go, with no hull, crate or other player
         /// in the way. The thing itself doesn't count: when the owner replays the tick they let
         /// go in, it is already loose right there.
         /// </summary>
         public bool HasRoom(FrameBody body, ICarryable held)
         {
+            return HasRoom(body, held, body.Rotation);
+        }
+
+        /// <summary>
+        /// The same, with the hands turned another way than the body.
+        /// </summary>
+        private bool HasRoom(FrameBody body, ICarryable held, Quaternion frameRotation)
+        {
             Rigidbody own = body.Body;
-            Vector3 centre = own.position + own.rotation * _tuning.CarryPoint;
+            Quaternion rotation = body.Ship == null ? frameRotation : body.Ship.Proxy.ToProxy(frameRotation);
+            Vector3 centre = own.position + rotation * _tuning.CarryPoint;
             Vector3 halfExtents = Vector3.one * (held.Size * 0.5f - FitSlack);
-            int count = body.Scene.OverlapBox(centre, halfExtents, _overlaps, own.rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            int count = body.Scene.OverlapBox(centre, halfExtents, _overlaps, rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (_overlaps[i].attachedRigidbody != own && !held.Owns(_overlaps[i]))

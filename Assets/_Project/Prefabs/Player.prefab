@@ -351,6 +351,8 @@ GameObject:
   - component: {fileID: 4522662103201251494}
   - component: {fileID: 8483069897655245455}
   - component: {fileID: 5323852143677407769}
+  - component: {fileID: 3903548108266040306}
+  - component: {fileID: 8757519335915728859}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -511,6 +513,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1113579726622345118}
   _networkObjectCache: {fileID: 0}
   _tuning: {fileID: 11400000, guid: c88b60f494eac654ea867efb33d76585, type: 2}
+  _healthConfig: {fileID: 11400000, guid: 1e6d3c2970ba3a34ea9aa6f43de159ae, type: 2}
   _view: {fileID: 5067975870939284462}
   _input: {fileID: 2565427096355881856}
   _look: {fileID: 8774750315144583438}
@@ -600,6 +603,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d76243ab4c10548478d5bbc213429903, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WTA.UI.HotbarDisplay
+  _sim: {fileID: 5331922789727474527}
+  _targeting: {fileID: 5321365217933409163}
+--- !u!114 &3903548108266040306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4090754084485798863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28d7541852af35c47b45966740a8d0b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Player.PlayerDeathPose
+  _sim: {fileID: 5331922789727474527}
+  _tuning: {fileID: 11400000, guid: c88b60f494eac654ea867efb33d76585, type: 2}
+  _parts:
+  - {fileID: 7562263712942745197}
+  - {fileID: 8854845713108254813}
+--- !u!114 &8757519335915728859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4090754084485798863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d0d73a5d80b6d147b4259d99bd806e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.UI.HealthDisplay
   _sim: {fileID: 5331922789727474527}
   _targeting: {fileID: 5321365217933409163}
 --- !u!1 &4656296703070654905

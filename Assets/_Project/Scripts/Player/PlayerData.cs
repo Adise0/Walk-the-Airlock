@@ -1,5 +1,6 @@
 using FishNet.Object.Prediction;
 using UnityEngine;
+using WTA.Combat;
 
 namespace WTA.Player
 {
@@ -151,13 +152,18 @@ namespace WTA.Player
         public Vector3 SurfaceUp;
 
         /// <summary>
-        /// Tick at which a lost player respawns; 0 while alive and present.
+        /// Health left, and the wait until it refills.
+        /// </summary>
+        public Health Health;
+
+        /// <summary>
+        /// Tick at which a dead or lost player respawns; 0 while in play.
         /// </summary>
         public long RespawnAtTick;
 
         /// <summary>
-        /// Crew-ship spawn point leased for the pending respawn, or -1. Chosen when the player is
-        /// lost, so the server's choice reaches the owner well before the respawn.
+        /// Crew-ship spawn point leased for the pending respawn, or -1. Chosen when the player
+        /// dies or is lost, so the server's choice reaches the owner well before the respawn.
         /// </summary>
         public int RespawnIndex;
 
