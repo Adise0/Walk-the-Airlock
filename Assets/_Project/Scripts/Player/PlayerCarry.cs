@@ -29,10 +29,10 @@ namespace WTA.Player
         private const float FitSlack = 0.03f;
 
         /// <summary>
-        /// How deep a secured crate sinks into the hull, in metres, so it looks stuck rather than
-        /// balanced on a corner.
+        /// How far off the surface the check for hull in the way of securing starts, in metres, so
+        /// it doesn't hit the surface itself.
         /// </summary>
-        private const float SecureDepth = 0.05f;
+        private const float SurfaceGap = 0.05f;
 
         /// <summary>
         /// Reused buffer for the room check.
@@ -124,7 +124,7 @@ namespace WTA.Player
 
         /// <summary>
         /// Where a held thing would be secured: on the crew ship's hull where the player looks,
-        /// inside or outside, turned the way it is held. The pose is in the body's frame, which
+        /// inside or outside, lying flat on it. The pose is in the body's frame, which
         /// must be the crew ship's. False if there is no such hull in reach, or (with
         /// <paramref name="blocked"/>) if another crate or a player, the carrier included, is in
         /// the way. Hull may overlap it: wedging one into a corner is fine.
@@ -139,11 +139,28 @@ namespace WTA.Player
             Vector3 eye = body.Position + body.Rotation * Vector3.up * _tuning.EyeHeight;
             if (!ship.Zones.TryRaycastHull(eye, look * Vector3.forward, held.SecureReach, out Vector3 point, out Vector3 normal))
                 return false;
-            Vector3 facing = Quaternion.Inverse(look) * normal;
-            float cornerReach = (Mathf.Abs(facing.x) + Mathf.Abs(facing.y) + Mathf.Abs(facing.z)) * held.Size * 0.5f;
-            pose = new Pose(point + normal * (cornerReach - SecureDepth), look);
-            blocked = !ship.Zones.HasLineOfSight(point + normal * SecureDepth, pose.position) || !IsFreeOfBodies(ship, pose, held);
+            pose = new Pose(point + normal * (held.Size * 0.5f), LayFlat(look, normal));
+            blocked = !ship.Zones.HasLineOfSight(point + normal * SurfaceGap, pose.position) || !IsFreeOfBodies(ship, pose, held);
             return !blocked;
+        }
+
+        /// <summary>
+        /// Turns a cube's rotation the shortest way that puts one of its faces flat on a surface
+        /// facing <paramref name="normal"/>: the cube axis already closest to the normal is turned
+        /// onto it. How the cube is turned around the normal stays as it was held.
+        /// </summary>
+        private static Quaternion LayFlat(Quaternion rotation, Vector3 normal)
+        {
+            Vector3 local = Quaternion.Inverse(rotation) * normal;
+            Vector3 size = new(Mathf.Abs(local.x), Mathf.Abs(local.y), Mathf.Abs(local.z));
+            Vector3 axis;
+            if (size.x >= size.y && size.x >= size.z)
+                axis = new Vector3(Mathf.Sign(local.x), 0f, 0f);
+            else if (size.y >= size.z)
+                axis = new Vector3(0f, Mathf.Sign(local.y), 0f);
+            else
+                axis = new Vector3(0f, 0f, Mathf.Sign(local.z));
+            return Quaternion.FromToRotation(rotation * axis, normal) * rotation;
         }
 
         /// <summary>

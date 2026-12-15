@@ -17,11 +17,12 @@ namespace WTA.Ships
     ///   ship's path each tick, so spacewalkers outside get pushed by the hull instead of passing
     ///   through it.
     /// The visible hull's own colliders are switched off, so it only draws. A map from each source
-    /// collider to its two copies lets <see cref="SetSourceEnabled"/> open a hole in both (the breach).
+    /// collider to its two copies lets <see cref="OffsetSource"/> move a part in both (a door leaf), and
+    /// <see cref="SetSourceEnabled"/> switch one off in both.
     /// Each tick: before the main physics step it raises <see cref="BeforeStep"/> and sweeps the
     /// world copy; after the step it steps the proxy scene by the same delta. FishNet steps the
     /// main scene during replays too, so the proxy replays alongside it.
-    /// Sits on the ShipRoot object. Bodies, ShipZones and the breach use it.
+    /// Sits on the ShipRoot object. Bodies, ShipZones and doors use it.
     /// Replaces the PoC's ShipFrame.Awake / CreateColliderCopy and its physics hooks, and adds
     /// the collider map and the step counter.
     /// </summary>
@@ -44,18 +45,24 @@ namespace WTA.Ships
             public readonly Collider World;
 
             /// <summary>
-            /// Pairs the two copies.
+            /// Where both copies were built, in ship-local space.
+            /// </summary>
+            public readonly Vector3 BuiltPosition;
+
+            /// <summary>
+            /// Pairs the two copies and notes where they are.
             /// </summary>
             public ColliderCopies(Collider proxy, Collider world)
             {
                 Proxy = proxy;
                 World = world;
+                BuiltPosition = proxy.transform.localPosition;
             }
         }
 
         /// <summary>
         /// Raised before every physics step of this ship, replays included, with the server-aligned
-        /// tick being stepped. Tick-dependent collider state (the breach panel) is set here, so
+        /// tick being stepped. Tick-dependent collider state (a sliding door) is set here, so
         /// replays see exactly what the original tick saw.
         /// </summary>
         public event Action<long> BeforeStep;
@@ -153,6 +160,19 @@ namespace WTA.Ships
                 return;
             copies.Proxy.enabled = enabled;
             copies.World.enabled = enabled;
+        }
+
+        /// <summary>
+        /// Moves one source collider's two copies to this far from where the ship was built with
+        /// them, in ship axes. Called before a step (from <see cref="BeforeStep"/>), which picks
+        /// the move up.
+        /// </summary>
+        public void OffsetSource(Collider source, Vector3 shipOffset)
+        {
+            if (!_copies.TryGetValue(source, out ColliderCopies copies))
+                return;
+            copies.Proxy.transform.localPosition = copies.BuiltPosition + shipOffset;
+            copies.World.transform.localPosition = copies.BuiltPosition + shipOffset;
         }
 
         /// <summary>

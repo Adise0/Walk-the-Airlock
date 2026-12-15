@@ -4,8 +4,7 @@ namespace WTA.Interaction
 {
     /// <summary>
     /// What an interactable may ask about its user when deciding if it can be used. Built from the
-    /// simulation, so the owner and the server get the same answer for the same tick. Magboots join
-    /// it when the breach needs them.
+    /// simulation, so the owner and the server get the same answer for the same tick.
     /// </summary>
     public readonly struct InteractContext
     {

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace WTA.Interaction
 {
     /// <summary>
-    /// Something a player can use with F: the start console now; crates, the breach panel and the
+    /// Something a player can use with F: the start console, crates, the hack panel, and the
     /// sell console later. It describes itself (where it is, how close, how long to hold, whether
     /// this user may) and does its effect on the server; aiming and holding are done by
     /// <see cref="InteractionQuery"/> and the Player layer's PlayerInteractor.

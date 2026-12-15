@@ -10,7 +10,7 @@ namespace WTA.Core
     /// One tick number for everyone: the server's. Clients count their own ticks, run ahead of the
     /// server, and replay old ticks when the server corrects them; this translates "the tick being
     /// simulated right now" into the server's numbering, so anything driven by time (ship poses,
-    /// the breach opening) comes out the same on every peer, during replays too.
+    /// a door opening) comes out the same on every peer, during replays too.
     /// Rule: simulation code (replicate methods, physics hooks, AI ticks) reads only
     /// <see cref="SimTick"/>; drawing code (LateUpdate) reads only <see cref="RenderTick"/>.
     /// Nothing uses Time.time for gameplay.
