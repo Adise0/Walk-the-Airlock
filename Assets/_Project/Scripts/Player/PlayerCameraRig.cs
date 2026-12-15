@@ -39,9 +39,10 @@ namespace WTA.Player
         private Camera _camera;
 
         /// <summary>
-        /// The player's own renderers.
+        /// The renderers of the player's own body, without what they hold.
         /// </summary>
-        private Renderer[] _renderers;
+        [SerializeField]
+        private Renderer[] _bodyRenderers;
 
         /// <summary>
         /// Takes the main camera, hides the body from it and starts following.
@@ -51,7 +52,6 @@ namespace WTA.Player
             _camera = Camera.main;
             if (_camera != null)
                 _camera.fieldOfView = _tuning.FieldOfView;
-            _renderers = GetComponentsInChildren<Renderer>();
             SetShadowsOnly(true);
             _view.Drawn += View_Drawn;
         }
@@ -81,7 +81,7 @@ namespace WTA.Player
         /// </summary>
         private void SetShadowsOnly(bool shadowsOnly)
         {
-            foreach (Renderer bodyRenderer in _renderers)
+            foreach (Renderer bodyRenderer in _bodyRenderers)
                 bodyRenderer.shadowCastingMode = shadowsOnly ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
         }
     }

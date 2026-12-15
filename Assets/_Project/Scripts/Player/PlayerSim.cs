@@ -6,6 +6,7 @@ using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using UnityEngine;
 using WTA.Bodies;
+using WTA.Combat;
 using WTA.Core;
 using WTA.Interaction;
 using WTA.Ships;
@@ -102,6 +103,12 @@ namespace WTA.Player
         private PlayerCarry _carry;
 
         /// <summary>
+        /// The rifle.
+        /// </summary>
+        [SerializeField]
+        private PlayerRifle _rifle;
+
+        /// <summary>
         /// Index of the crew ship's spawn point this player started at, chosen by the server.
         /// </summary>
         private readonly SyncVar<int> _spawnIndex = new(-1);
@@ -127,6 +134,11 @@ namespace WTA.Player
         private bool _attached;
 
         /// <summary>
+        /// Which way the surface the magboots held last tick faces, in the body's frame.
+        /// </summary>
+        private Vector3 _surfaceUp;
+
+        /// <summary>
         /// Tick at which this lost player respawns; 0 while alive and present.
         /// </summary>
         private long _respawnAtTick;
@@ -150,6 +162,21 @@ namespace WTA.Player
         /// Id of what is carried, or <see cref="InteractionQuery.NoTarget"/>.
         /// </summary>
         private int _heldId = InteractionQuery.NoTarget;
+
+        /// <summary>
+        /// The hotbar slot in use.
+        /// </summary>
+        private HotbarSlot _slot;
+
+        /// <summary>
+        /// Ticks until the rifle can fire again.
+        /// </summary>
+        private int _rifleCooldown;
+
+        /// <summary>
+        /// The last real look, in the body's frame. Only for drawing.
+        /// </summary>
+        private Quaternion _aim = Quaternion.identity;
 
         /// <summary>
         /// Velocity something was let go with this tick, in the body's frame; null if nothing was.
@@ -196,6 +223,17 @@ namespace WTA.Player
         /// What interactables may know about this player right now.
         /// </summary>
         public InteractContext InteractContext => new(ObjectId, _heldId, _body.Frame, _body.Position);
+
+        /// <inheritdoc cref="_slot"/>
+        public HotbarSlot Slot => _slot;
+
+        /// <inheritdoc cref="_aim"/>
+        public Quaternion Aim => _aim;
+
+        /// <summary>
+        /// True while the rifle is in hand: selected, and the hands aren't full of crate.
+        /// </summary>
+        public bool IsRifleOut => _slot == HotbarSlot.Rifle && !IsCarrying && !IsLost;
 
         /// <summary>
         /// True while carrying something.
@@ -463,6 +501,8 @@ namespace WTA.Player
             float delta = (float)TimeManager.TickDelta;
             bool replayed = state.ContainsReplayed();
 
+            if (_rifleCooldown > 0)
+                _rifleCooldown--;
             if (IsLost && tick >= _respawnAtTick)
                 Respawn(replayed);
             if (!IsLost && IsAdrift(previousTick))
@@ -479,6 +519,9 @@ namespace WTA.Player
                 _bootsOn = !_bootsOn;
             _body.UpdateFrame(previousTick);
             Quaternion look = IsValid(input.Look) ? LookInBodyFrame(input, previousTick) : _body.Rotation;
+            if (IsValid(input.Look))
+                _aim = look;
+            SelectSlot(input);
             bool wasCarrying = IsCarrying;
             if (state.ContainsCreated())
             {
@@ -487,9 +530,47 @@ namespace WTA.Player
                 else
                     PlayerInteractor.Step(this, InteractContext, input, ref _holdTarget, ref _holdTicks, ref _heldId, previousTick, delta, IsServerStarted);
             }
-            _mode = PlayerMotor.Step(_body, look, input, _tuning, _bootsOn, IsCarrying, ref _attached, previousTick, delta);
+            _mode = PlayerMotor.Step(_body, look, input, _tuning, _bootsOn, IsCarrying, ref _attached, ref _surfaceUp, previousTick, delta);
             if (wasCarrying && (input.DropPressed || input.ThrowPressed))
                 LetGo(look, input.ThrowPressed, replayed);
+            else if (input.Fire && IsRifleOut && _rifleCooldown == 0)
+                FireRifle(look, previousTick, replayed);
+        }
+
+        /// <summary>
+        /// Switches the hotbar slot by key or wheel. Not while carrying, as both hands are taken.
+        /// </summary>
+        private void SelectSlot(in PlayerInput input)
+        {
+            if (IsCarrying)
+                return;
+            int count = (int)HotbarSlot.Count;
+            if (input.SlotKey >= 1 && input.SlotKey <= count)
+                _slot = (HotbarSlot)(input.SlotKey - 1);
+            else
+                _slot = (HotbarSlot)(((int)_slot + input.SlotStep + count) % count);
+        }
+
+        /// <summary>
+        /// Fires one shot and starts the wait for the next. Floating, it pushes the player back.
+        /// Replays repeat the push but not the shot.
+        /// </summary>
+        private void FireRifle(Quaternion look, long previousTick, bool replayed)
+        {
+            RifleConfig config = _rifle.Config;
+            _rifleCooldown = ToTicks(1f / config.ShotsPerSecond);
+            if (!replayed)
+                _rifle.Fire(_body, look, previousTick);
+            if (_mode == MoveMode.Float)
+                _body.SetVelocity(_body.Velocity - look * Vector3.forward * config.Recoil);
+        }
+
+        /// <summary>
+        /// Seconds as whole ticks, rounded up.
+        /// </summary>
+        private int ToTicks(float seconds)
+        {
+            return (int)Math.Ceiling(seconds / TimeManager.TickDelta - 0.001d);
         }
 
         /// <summary>
@@ -533,6 +614,7 @@ namespace WTA.Player
             if (IsServerStarted)
                 held.ReleaseServer(_body.Frame, _carry.GetReleasePose(_body), velocity);
             _heldId = InteractionQuery.NoTarget;
+            _rifleCooldown = ToTicks(_rifle.Config.ReadyDelay);
             if (!replayed)
                 _releaseVelocity = velocity;
         }
@@ -628,11 +710,14 @@ namespace WTA.Player
                 Velocity = _body.Velocity,
                 BootsOn = _bootsOn,
                 Attached = _attached,
+                SurfaceUp = _surfaceUp,
                 RespawnAtTick = _respawnAtTick,
                 RespawnIndex = _respawnIndex,
                 HoldTarget = _holdTarget,
                 HoldTicks = _holdTicks,
                 HeldId = _heldId,
+                Slot = _slot,
+                RifleCooldown = _rifleCooldown,
             };
             ReconcileState(state);
         }
@@ -649,11 +734,14 @@ namespace WTA.Player
             _body.Place(state.Position, IsValid(state.Rotation) ? state.Rotation : Quaternion.identity, state.Velocity);
             _bootsOn = state.BootsOn;
             _attached = state.Attached;
+            _surfaceUp = state.SurfaceUp;
             _respawnAtTick = state.RespawnAtTick;
             _respawnIndex = state.RespawnIndex;
             _holdTarget = state.HoldTarget;
             _holdTicks = state.HoldTicks;
             _heldId = state.HeldId;
+            _slot = state.Slot;
+            _rifleCooldown = state.RifleCooldown;
         }
 
         /// <summary>

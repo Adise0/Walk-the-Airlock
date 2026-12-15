@@ -21,6 +21,82 @@ namespace WTA.Ships
         private const int MaxOverlaps = 64;
 
         /// <summary>
+        /// Cosine of the angle within which a surface counts as the one already stood on: 60°.
+        /// </summary>
+        private const float SameSurfaceCosine = 0.5f;
+
+        /// <summary>
+        /// Cosine of the angle within which moving toward a wall counts as pushing into it: about
+        /// 45°, so walking along a wall never climbs it.
+        /// </summary>
+        private const float PushCosine = 0.7f;
+
+        /// <summary>
+        /// Cosine of how far off a face's own direction may be for it to count as a face: about 8°.
+        /// </summary>
+        private const float FaceCosine = 0.99f;
+
+        /// <summary>
+        /// How far to the side a ledge still counts as underfoot, in metres: just over the player's
+        /// radius.
+        /// </summary>
+        private const float LedgeRadius = 0.45f;
+
+        /// <summary>
+        /// Highest ledge the boots step onto by themselves, in metres.
+        /// </summary>
+        private const float MaxLedge = 0.35f;
+
+        /// <summary>
+        /// The nearest point of a hull piece, as seen from a body.
+        /// </summary>
+        private readonly struct Surface
+        {
+            /// <summary>
+            /// Nothing found.
+            /// </summary>
+            public static readonly Surface None = new(Vector3.up, float.MaxValue, false);
+
+            /// <summary>
+            /// Direction from the point to the body.
+            /// </summary>
+            public readonly Vector3 Up;
+
+            /// <summary>
+            /// Distance from the point to the body.
+            /// </summary>
+            public readonly float Distance;
+
+            /// <summary>
+            /// True if the point is on a face, false if it's on an edge or corner.
+            /// </summary>
+            public readonly bool IsFace;
+
+            /// <summary>
+            /// Fills every field.
+            /// </summary>
+            public Surface(Vector3 up, float distance, bool isFace)
+            {
+                Up = up;
+                Distance = distance;
+                IsFace = isFace;
+            }
+
+            /// <summary>
+            /// False for <see cref="None"/>.
+            /// </summary>
+            public bool Exists => Distance < float.MaxValue;
+
+            /// <summary>
+            /// The nearer of two.
+            /// </summary>
+            public static Surface Nearer(in Surface a, in Surface b)
+            {
+                return b.Distance < a.Distance ? b : a;
+            }
+        }
+
+        /// <summary>
         /// How close to the hull, in metres, a body outside the interior still counts as part of
         /// this ship (someone walking on the outside of the hull, for example).
         /// </summary>
@@ -120,38 +196,90 @@ namespace WTA.Ships
         }
 
         /// <summary>
-        /// Finds hull surfaces within <paramref name="reach"/> of a ship-local point. Gives the
-        /// distance to the nearest one and an "up" blended from all of them, each pushing away
-        /// from its surface weighted by 1/d⁴, so the closest dominates and corners turn smoothly
-        /// instead of flipping. False if no hull is in reach.
+        /// Finds the hull surface magboots stand on: which way it faces and how far it is. False
+        /// if no hull is within <paramref name="reach"/>.
+        /// Standing already (<paramref name="currentUp"/> isn't zero), the surface stays the one
+        /// facing roughly that way, however close other walls are. Only pushing into a wall right
+        /// next to the body (<paramref name="push"/>, within <paramref name="pushReach"/>) moves
+        /// over to it. Otherwise the nearest surface is taken.
+        /// A face squarely below beats edges, so seams between flat pieces and small ledges don't
+        /// tilt anyone. With only an edge left (walking off the end of a wall), "up" points from
+        /// the edge to the body and turns smoothly around it onto the next face.
         /// Concave (non-convex) mesh colliders give no closest point and are ignored. The proxy
-        /// offset is a pure translation, so "up" needs no conversion back to ship-local.
+        /// offset is a pure translation, so directions need no conversion back to ship-local.
         /// </summary>
-        public bool TryGetSurface(Vector3 shipLocal, float reach, out Vector3 up, out float distance)
+        public bool TryGetSurface(Vector3 shipLocal, float reach, Vector3 currentUp, Vector3 push, float pushReach, out Vector3 up, out float distance)
         {
-            up = Vector3.zero;
-            distance = float.MaxValue;
             Vector3 point = _proxy.ToProxy(shipLocal);
+            bool standing = currentUp != Vector3.zero;
+            Surface face = Surface.None;
+            Surface edge = Surface.None;
+            Surface pushed = Surface.None;
+            Surface any = Surface.None;
+            float ledge = float.MaxValue;
             int count = _proxy.PhysicsScene.OverlapSphere(point, reach, _overlaps, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                Collider hull = _overlaps[i];
-                if (!_proxy.IsHullCollider(hull))
+                if (!TryGetNearestPoint(_overlaps[i], point, out Surface found))
                     continue;
-                if (hull is MeshCollider { convex: false })
-                    continue;
-                Vector3 closest = Physics.ClosestPoint(point, hull, hull.transform.position, hull.transform.rotation);
-                Vector3 away = point - closest;
-                float d = away.magnitude;
-                if (d < 0.0001f)
-                    continue;
-                up += away / d / (d * d * d * d);
-                distance = Mathf.Min(distance, d);
+                any = Surface.Nearer(any, found);
+                if (!standing || Vector3.Dot(found.Up, currentUp) >= SameSurfaceCosine)
+                {
+                    if (found.IsFace)
+                        face = Surface.Nearer(face, found);
+                    else
+                        edge = Surface.Nearer(edge, found);
+                    ledge = Mathf.Min(ledge, LedgeDistance(found, currentUp));
+                }
+                else if (found.IsFace && found.Distance <= pushReach && Vector3.Dot(found.Up, push) <= -PushCosine)
+                {
+                    pushed = Surface.Nearer(pushed, found);
+                }
             }
-            if (up.sqrMagnitude < 1e-12f)
+
+            Surface best = any;
+            if (pushed.Exists)
+                best = pushed;
+            else if (face.Exists)
+                best = face;
+            else if (edge.Exists)
+                best = edge;
+            up = best.Up;
+            distance = best.Distance;
+            if (!pushed.Exists && face.Exists && ledge >= distance - MaxLedge)
+                distance = Mathf.Min(distance, ledge);
+            return best.Exists;
+        }
+
+        /// <summary>
+        /// The point of one collider nearest to a proxy-space point, as a surface. It counts as a
+        /// face if the collider really faces that way there, and as an edge if the nearest point is
+        /// on its rim. False if it isn't hull or the point is inside it.
+        /// </summary>
+        private bool TryGetNearestPoint(Collider hull, Vector3 point, out Surface found)
+        {
+            found = Surface.None;
+            if (!_proxy.IsHullCollider(hull) || hull is MeshCollider { convex: false })
                 return false;
-            up.Normalize();
+            Vector3 away = point - Physics.ClosestPoint(point, hull, hull.transform.position, hull.transform.rotation);
+            float distance = away.magnitude;
+            if (distance < 0.0001f)
+                return false;
+            Vector3 up = away / distance;
+            bool isFace = hull.Raycast(new Ray(point, -up), out RaycastHit hit, distance + 0.05f) && Vector3.Dot(hit.normal, up) >= FaceCosine;
+            found = new Surface(up, distance, isFace);
             return true;
+        }
+
+        /// <summary>
+        /// How far below the body, along its current up, something nearly underfoot is, so the body
+        /// rises before it bumps into a small ledge. Infinite for anything off to the side.
+        /// </summary>
+        private static float LedgeDistance(in Surface found, Vector3 currentUp)
+        {
+            Vector3 away = found.Up * found.Distance;
+            float height = Vector3.Dot(away, currentUp);
+            return (away - currentUp * height).magnitude <= LedgeRadius ? height : float.MaxValue;
         }
 
         /// <summary>

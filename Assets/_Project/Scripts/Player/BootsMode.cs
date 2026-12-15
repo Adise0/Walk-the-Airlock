@@ -3,9 +3,9 @@ using UnityEngine;
 namespace WTA.Player
 {
     /// <summary>
-    /// Walking on a hull surface with magboots, with down into the surface. The surface's up is
-    /// blended from all nearby hull, so walking over an edge rolls the body onto the next face
-    /// instead of flipping. The body hovers at standing height rather than resting on the hull:
+    /// Walking on a hull surface with magboots, with down into the surface. The surface is
+    /// the one already stood on until the player walks over its edge, which rolls the body onto the
+    /// next face, or pushes into a wall, which climbs it. The body hovers at standing height rather than resting on the hull:
     /// contacts don't replay exactly, and avoiding them keeps prediction clean. Jumping pushes off
     /// and lets go.
     /// Called by <see cref="PlayerMotor"/> once it has decided the boots hold this tick.

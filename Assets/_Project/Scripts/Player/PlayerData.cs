@@ -5,7 +5,7 @@ namespace WTA.Player
 {
     /// <summary>
     /// One tick of a player's input, sent from the owner to the server and replayed on
-    /// corrections. Movement, look, magboots, interaction and carrying.
+    /// corrections. Movement, look, magboots, interaction, carrying and the hotbar.
     /// Built by PlayerSim from PlayerInputReader and PlayerLook; consumed by PlayerSim's replicate.
     /// Replaces the PoC's ShipPlayerInput.
     /// </summary>
@@ -78,6 +78,21 @@ namespace WTA.Player
         public bool ThrowPressed;
 
         /// <summary>
+        /// The left mouse button is held, or was pressed since the last tick: fire the rifle.
+        /// </summary>
+        public bool Fire;
+
+        /// <summary>
+        /// Number of the hotbar key pressed since the last tick, from 1, or 0 for none.
+        /// </summary>
+        public byte SlotKey;
+
+        /// <summary>
+        /// Mouse wheel steps since the last tick: 1 for the next slot, -1 for the previous.
+        /// </summary>
+        public sbyte SlotStep;
+
+        /// <summary>
         /// FishNet's tick for this input.
         /// </summary>
         private uint _tick;
@@ -131,6 +146,11 @@ namespace WTA.Player
         public bool Attached;
 
         /// <summary>
+        /// Which way the surface the magboots hold faces, in the frame. Zero if none.
+        /// </summary>
+        public Vector3 SurfaceUp;
+
+        /// <summary>
         /// Tick at which a lost player respawns; 0 while alive and present.
         /// </summary>
         public long RespawnAtTick;
@@ -157,6 +177,16 @@ namespace WTA.Player
         public int HeldId;
 
         /// <summary>
+        /// The hotbar slot in use.
+        /// </summary>
+        public HotbarSlot Slot;
+
+        /// <summary>
+        /// Ticks until the rifle can fire again.
+        /// </summary>
+        public int RifleCooldown;
+
+        /// <summary>
         /// FishNet's tick for this state.
         /// </summary>
         private uint _tick;
@@ -169,6 +199,27 @@ namespace WTA.Player
 
         /// <inheritdoc/>
         public void SetTick(uint value) => _tick = value;
+    }
+
+    /// <summary>
+    /// What the player can have in hand, in hotbar order. The same for everyone in the slice.
+    /// </summary>
+    public enum HotbarSlot : byte
+    {
+        /// <summary>
+        /// Nothing.
+        /// </summary>
+        Hands,
+
+        /// <summary>
+        /// The rifle.
+        /// </summary>
+        Rifle,
+
+        /// <summary>
+        /// Number of slots.
+        /// </summary>
+        Count,
     }
 
     /// <summary>

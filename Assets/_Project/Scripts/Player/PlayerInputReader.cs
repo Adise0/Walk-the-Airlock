@@ -46,6 +46,26 @@ namespace WTA.Player
         private bool _throwPressed;
 
         /// <summary>
+        /// Fire was pressed since the last tick.
+        /// </summary>
+        private bool _firePressed;
+
+        /// <summary>
+        /// Last hotbar key pressed since the last tick, from 1, or 0.
+        /// </summary>
+        private byte _slotKey;
+
+        /// <summary>
+        /// Mouse wheel direction since the last tick.
+        /// </summary>
+        private sbyte _slotStep;
+
+        /// <summary>
+        /// Fire has been held since a press that counted.
+        /// </summary>
+        private bool _fireHeld;
+
+        /// <summary>
         /// Mouse movement this frame, in counts. Zero while the cursor is free.
         /// </summary>
         public Vector2 LookDelta => Cursor.lockState == CursorLockMode.Locked ? _input.Gameplay.Look.ReadValue<Vector2>() : Vector2.zero;
@@ -91,7 +111,7 @@ namespace WTA.Player
 
         /// <summary>
         /// Latches presses, frees the cursor on Esc and locks it again on a click. A click only
-        /// throws if the cursor was already locked.
+        /// throws or fires if the cursor was already locked.
         /// </summary>
         private void Update()
         {
@@ -105,10 +125,40 @@ namespace WTA.Player
                 _dropPressed = true;
             if (_input.Gameplay.Throw.WasPressedThisFrame() && Cursor.lockState == CursorLockMode.Locked)
                 _throwPressed = true;
+            if (_input.Gameplay.Fire.WasPressedThisFrame() && Cursor.lockState == CursorLockMode.Locked)
+                _firePressed = true;
+            LatchSlot();
             if (_input.Gameplay.Pause.WasPressedThisFrame())
                 SetCursorLocked(false);
             else if (Cursor.lockState != CursorLockMode.Locked && WasClicked())
                 SetCursorLocked(true);
+        }
+
+        /// <summary>
+        /// Latches the hotbar keys and the mouse wheel. Wheel down is the next slot.
+        /// </summary>
+        private void LatchSlot()
+        {
+            if (_input.Gameplay.Slot1.WasPressedThisFrame())
+                _slotKey = 1;
+            if (_input.Gameplay.Slot2.WasPressedThisFrame())
+                _slotKey = 2;
+            float scroll = _input.Gameplay.SlotScroll.ReadValue<float>();
+            if (scroll != 0f && Cursor.lockState == CursorLockMode.Locked)
+                _slotStep = (sbyte)(scroll < 0f ? 1 : -1);
+        }
+
+        /// <summary>
+        /// True while firing: the button went down with the cursor locked and is still down, or was
+        /// tapped since the last tick.
+        /// </summary>
+        private bool IsFiring()
+        {
+            if (!_input.Gameplay.Fire.IsPressed() || Cursor.lockState != CursorLockMode.Locked)
+                _fireHeld = false;
+            else if (_firePressed)
+                _fireHeld = true;
+            return _firePressed || _fireHeld;
         }
 
         /// <summary>
@@ -142,12 +192,18 @@ namespace WTA.Player
                 InteractTarget = interactTarget,
                 DropPressed = _dropPressed,
                 ThrowPressed = _throwPressed,
+                Fire = IsFiring(),
+                SlotKey = _slotKey,
+                SlotStep = _slotStep,
             };
             _jumpPressed = false;
             _bootsPressed = false;
             _interactPressed = false;
             _dropPressed = false;
             _throwPressed = false;
+            _firePressed = false;
+            _slotKey = 0;
+            _slotStep = 0;
             return input;
         }
 

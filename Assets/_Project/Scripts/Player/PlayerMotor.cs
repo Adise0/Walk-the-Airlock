@@ -21,13 +21,22 @@ namespace WTA.Player
         private const float BootLockMaxSeparation = 0.1f;
 
         /// <summary>
+        /// How close to a wall, beyond touching it, pushing into it climbs it, in metres.
+        /// </summary>
+        private const float WallClimbGap = 0.15f;
+
+        /// <summary>
         /// Runs one tick of movement and returns the mode used. <paramref name="tick"/> is the
         /// tick whose ship poses apply (the previous one, as the body still holds its result).
-        /// <paramref name="attached"/> is whether the boots held last tick, and is updated.
+        /// <paramref name="attached"/> is whether the boots held last tick, and
+        /// <paramref name="surfaceUp"/> which way the surface they held faces (zero if none); both
+        /// are updated.
         /// </summary>
-        public static MoveMode Step(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, ref bool attached, long tick, float delta)
+        public static MoveMode Step(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, ref bool attached, ref Vector3 surfaceUp, long tick, float delta)
         {
-            MotorContext context = BuildContext(body, look, input, tuning, bootsOn, carrying, tick, delta);
+            Vector3 standingOn = attached ? surfaceUp : Vector3.zero;
+            surfaceUp = Vector3.zero;
+            MotorContext context = BuildContext(body, look, input, tuning, bootsOn, carrying, standingOn, tick, delta);
             if (context.Gravity != Vector3.zero)
             {
                 attached = false;
@@ -37,6 +46,7 @@ namespace WTA.Player
             if (CanBootsHold(context, attached))
             {
                 attached = BootsMode.Step(context);
+                surfaceUp = context.SurfaceUp;
                 return MoveMode.Boots;
             }
             attached = false;
@@ -66,7 +76,7 @@ namespace WTA.Player
         /// Gathers what the modes need. In a ship: gravity, the ship's felt motion and, when the
         /// boots could hold, the nearby hull. In the world there is none of that.
         /// </summary>
-        private static MotorContext BuildContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, long tick, float delta)
+        private static MotorContext BuildContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, Vector3 standingOn, long tick, float delta)
         {
             ShipRoot ship = body.Ship;
             if (ship == null || !ship.Pose.IsReady)
@@ -80,8 +90,23 @@ namespace WTA.Player
             Vector3 surfaceUp = Vector3.up;
             float surfaceDistance = 0f;
             if (bootsOn && gravity == Vector3.zero)
-                hasSurface = ship.Zones.TryGetSurface(local, tuning.CapsuleHeight * 0.5f + tuning.BootKeep, out surfaceUp, out surfaceDistance);
+            {
+                float reach = tuning.CapsuleHeight * 0.5f + tuning.BootKeep;
+                Vector3 push = PushDirection(body, look, input);
+                hasSurface = ship.Zones.TryGetSurface(local, reach, standingOn, push, tuning.CapsuleRadius + WallClimbGap, out surfaceUp, out surfaceDistance);
+            }
             return new MotorContext(body, look, input, tuning, ship, gravity, fictitious, hasSurface, surfaceUp, surfaceDistance, carrying, delta);
+        }
+
+        /// <summary>
+        /// The direction WASD pushes a body walking on boots, in frame space. Zero without input.
+        /// </summary>
+        private static Vector3 PushDirection(FrameBody body, Quaternion look, in PlayerInput input)
+        {
+            Vector3 bodyUp = body.Rotation * Vector3.up;
+            Vector3 forward = WalkMode.Heading(look, bodyUp);
+            Vector3 right = Vector3.Cross(bodyUp, forward);
+            return (forward * input.Move.y + right * input.Move.x).normalized;
         }
     }
 }

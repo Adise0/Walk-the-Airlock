@@ -54,7 +54,7 @@ namespace WTA.Player
         public readonly bool HasSurface;
 
         /// <summary>
-        /// The surface's up, blended from nearby hull (see ShipZones.TryGetSurface).
+        /// Which way the surface to stand on faces (see ShipZones.TryGetSurface).
         /// </summary>
         public readonly Vector3 SurfaceUp;
 

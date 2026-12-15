@@ -3,6 +3,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 using WTA.Bodies;
+using WTA.Combat;
 using WTA.Core;
 using WTA.Interaction;
 using WTA.Ships;
@@ -13,9 +14,8 @@ namespace WTA.Loot
     /// A cargo crate: loose, carried or secured. It owns the crate's <see cref="FrameBody"/> and its value.
     /// Loose: only the server simulates it. Each tick the body changes frame if it crossed a ship's edge,
     /// then takes the ship's gravity and felt motion; in space nothing acts on it, so it drifts on.
-    /// Clients have a kinematic copy that <see cref="LooseBodySync"/> moves.
-    /// Crates aren't predicted like players: nobody steers them, so showing them slightly late
-    /// costs nothing but a stiff feel when pushing one.
+    /// Clients have a kinematic copy that <see cref="LooseBodySync"/> moves, slightly late. Only a
+    /// crate that a client saw thrown or shot is simulated there too, until it lies still.
     /// Carried: the body is off and the crate has no physics; the carrier draws it. The server
     /// keeps who has it in a SyncVar, which settles two players grabbing it at once. Clients show
     /// it in the hands of whoever their own simulation says has it, which is sooner.
@@ -26,7 +26,7 @@ namespace WTA.Loot
     /// New in the slice: the PoC had no cargo.
     /// </summary>
     [RequireComponent(typeof(LooseBodySync))]
-    public class Crate : NetworkBehaviour, ICarryable
+    public class Crate : NetworkBehaviour, ICarryable, IShootable
     {
         /// <summary>
         /// Every crate on this peer.
@@ -197,6 +197,7 @@ namespace WTA.Loot
             _view.transform.localScale = Vector3.one * _config.Size;
             _all.Add(this);
             InteractableRegistry.Register(this);
+            ShootableRegistry.Register(_body.Body, this);
         }
 
         /// <summary>
@@ -237,6 +238,8 @@ namespace WTA.Loot
         {
             _all.Remove(this);
             InteractableRegistry.Unregister(this);
+            if (_body != null)
+                ShootableRegistry.Unregister(_body.Body);
             _carrier = null;
             _sync.Unbind();
             _body?.Destroy();
@@ -345,6 +348,36 @@ namespace WTA.Loot
         }
 
         /// <summary>
+        /// A shot knocks a loose crate away and sets it spinning. A secured one doesn't budge.
+        /// </summary>
+        public void OnShotServer(in Shot shot, in ShotHit hit)
+        {
+            if (IsSecured)
+                return;
+            Knock(shot, hit);
+        }
+
+        /// <summary>
+        /// The same knock at once on the shooter's client, which simulates the crate from here on.
+        /// </summary>
+        public void ShowShot(in Shot shot, in ShotHit hit)
+        {
+            if (IsSecured || IsCarried || hit.Frame != _body.Frame)
+                return;
+            if (_sync.Predict())
+                Knock(shot, hit);
+        }
+
+        /// <summary>
+        /// Pushes the body where the shot hit it.
+        /// </summary>
+        private void Knock(in Shot shot, in ShotHit hit)
+        {
+            Vector3 point = _body.Ship == null ? hit.Point : _body.Ship.Proxy.ToProxy(hit.Point);
+            _body.Body.AddForceAtPosition(hit.Direction * shot.Impulse, point, ForceMode.Impulse);
+        }
+
+        /// <summary>
         /// Remembers how the crate was, then switches its body off for carrying.
         /// </summary>
         private void SwitchOff()
@@ -380,7 +413,7 @@ namespace WTA.Loot
 
         /// <summary>
         /// Builds the body: a solid cube with no built-in gravity (ships apply their own). On
-        /// clients it's kinematic, so it blocks players but nothing moves it except the sync.
+        /// clients it starts kinematic, so it blocks players but nothing moves it except the sync.
         /// </summary>
         private FrameBody CreateBody()
         {
@@ -394,8 +427,7 @@ namespace WTA.Loot
             rigidbody.angularDamping = _config.AngularDamping;
             rigidbody.interpolation = RigidbodyInterpolation.None;
             rigidbody.isKinematic = !IsServerStarted;
-            if (IsServerStarted)
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             return body;
         }
 
@@ -415,7 +447,7 @@ namespace WTA.Loot
                 Despawn();
                 return;
             }
-            _body.Body.AddForce(_body.GetSurroundingAcceleration(previousTick, _body.Velocity), ForceMode.Acceleration);
+            _body.ApplySurroundings(previousTick);
         }
 
         /// <summary>

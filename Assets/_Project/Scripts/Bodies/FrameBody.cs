@@ -136,6 +136,15 @@ namespace WTA.Bodies
         }
 
         /// <summary>
+        /// Pushes a loose body with what its surroundings do to it, for the coming physics step.
+        /// The server and a predicting client both use this, so they get the same result.
+        /// </summary>
+        public void ApplySurroundings(long tick)
+        {
+            Body.AddForce(GetSurroundingAcceleration(tick, Velocity), ForceMode.Acceleration);
+        }
+
+        /// <summary>
         /// The transition rule, run once at the start of each simulated tick with the poses at
         /// <paramref name="tick"/> (the previous tick, since the body's state is still that
         /// tick's result). In the world: if the body is inside a ship's zone shrunk by that ship's

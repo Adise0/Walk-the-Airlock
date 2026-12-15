@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03fb2c7e82515b14aa8f6d825f43a301, type: 3}
+  m_Name: RifleConfig
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Combat.RifleConfig
+  _shotsPerSecond: 4
+  _range: 150
+  _readyDelay: 0.5
+  _recoil: 0.4
+  _damage: 25
+  _impulse: 200
+  _viewPoint: {x: 0.25, y: -0.22, z: 0.6}
+  _bodyPoint: {x: 0.32, y: 0.35, z: 0.45}
+  _tracerSeconds: 0.08
