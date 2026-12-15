@@ -5,8 +5,7 @@ namespace WTA.Player
 {
     /// <summary>
     /// One tick of a player's input, sent from the owner to the server and replayed on
-    /// corrections. Only the fields M3 uses; boots, float, interaction and carrying add theirs in
-    /// later milestones.
+    /// corrections. Movement, look and magboots; interaction and carrying add theirs in M5.
     /// Built by PlayerSim from PlayerInputReader and PlayerLook; consumed by PlayerSim's replicate.
     /// Replaces the PoC's ShipPlayerInput.
     /// </summary>
@@ -29,14 +28,29 @@ namespace WTA.Player
         public int LookFrame;
 
         /// <summary>
-        /// Space was pressed since the last tick.
+        /// Space was pressed since the last tick: jump on foot, push off on magboots.
         /// </summary>
         public bool JumpPressed;
 
         /// <summary>
-        /// Shift is held: sprint on foot.
+        /// Space is held: thrust up while floating.
+        /// </summary>
+        public bool Up;
+
+        /// <summary>
+        /// Left Ctrl is held: thrust down while floating.
+        /// </summary>
+        public bool Down;
+
+        /// <summary>
+        /// Shift is held: sprint on foot or on magboots, brake while floating.
         /// </summary>
         public bool Sprint;
+
+        /// <summary>
+        /// B was pressed since the last tick: magboots on or off.
+        /// </summary>
+        public bool BootsToggle;
 
         /// <summary>
         /// FishNet's tick for this input.
@@ -55,8 +69,8 @@ namespace WTA.Player
 
     /// <summary>
     /// A player's state after a tick, sent by the server so the owner can correct its prediction
-    /// and other clients can draw it. Everything is in the frame's space. Only the fields M3 uses;
-    /// boots, carrying, interaction and respawn add theirs later.
+    /// and other clients can draw it. Body values are in the frame's space. Carrying and
+    /// interaction add theirs in M5.
     /// Created by PlayerSim.CreateReconcile; applied by its reconcile.
     /// Replaces the PoC's ShipPlayerState.
     /// </summary>
@@ -81,6 +95,27 @@ namespace WTA.Player
         /// Body velocity in the frame.
         /// </summary>
         public Vector3 Velocity;
+
+        /// <summary>
+        /// Magboots are switched on.
+        /// </summary>
+        public bool BootsOn;
+
+        /// <summary>
+        /// Magboots are locked onto a surface (they hold over a longer distance than they lock).
+        /// </summary>
+        public bool Attached;
+
+        /// <summary>
+        /// Tick at which a lost player respawns; 0 while alive and present.
+        /// </summary>
+        public long RespawnAtTick;
+
+        /// <summary>
+        /// Crew-ship spawn point leased for the pending respawn, or -1. Chosen when the player is
+        /// lost, so the server's choice reaches the owner well before the respawn.
+        /// </summary>
+        public int RespawnIndex;
 
         /// <summary>
         /// FishNet's tick for this state.
@@ -108,7 +143,12 @@ namespace WTA.Player
         Walk,
 
         /// <summary>
-        /// No gravity and no boots hold: floating. Until M4 this only drifts.
+        /// Magboots holding onto a hull surface: walking with down into the surface.
+        /// </summary>
+        Boots,
+
+        /// <summary>
+        /// No gravity and no boots hold: floating on thrusters.
         /// </summary>
         Float,
     }

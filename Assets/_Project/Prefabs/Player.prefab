@@ -108,6 +108,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b77550ecf7464384c806f76f2bc20996, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WTA.Bodies.FrameBodyView
+  _correctionEaseSeconds: 0.1
+  _maxEasedCorrection: 1.5
 --- !u!114 &2565427096355881856
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -135,6 +137,7 @@ MonoBehaviour:
   _tuning: {fileID: 11400000, guid: c88b60f494eac654ea867efb33d76585, type: 2}
   _input: {fileID: 2565427096355881856}
   _view: {fileID: 5067975870939284462}
+  _sim: {fileID: 5331922789727474527}
 --- !u!114 &3803891730509930042
 MonoBehaviour:
   m_ObjectHideFlags: 0

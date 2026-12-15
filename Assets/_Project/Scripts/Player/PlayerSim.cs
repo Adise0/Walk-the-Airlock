@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Prediction;
@@ -19,12 +20,17 @@ namespace WTA.Player
     /// It owns the player's <see cref="FrameBody"/> (the physics body, in a ship's proxy scene or
     /// the world) and is the only class with [Replicate] and [Reconcile]; everything it calls is
     /// plain C#.
-    /// One tick, in order: update the frame (poses at the previous tick), turn the look into the
-    /// body's frame, then move with <see cref="PlayerMotor"/>. After the tick: snapshot for
-    /// drawing and send the reconcile.
+    /// One tick, in order: respawn if due; check for lost in space; while waiting to respawn the
+    /// body only drifts; otherwise toggle the magboots, update the frame (poses at the previous
+    /// tick), turn the look into the body's frame, and move with <see cref="PlayerMotor"/>. After
+    /// the tick: snapshot for drawing and send the reconcile.
     /// Spawning: the server picks the first free SpawnPoint on the crew ship and puts its index in
     /// a SyncVar set before the spawn message goes out, so every peer places the body at the same
     /// spot before the first tick.
+    /// Lost in space: in the world frame and too far from every ship, the player is lost and
+    /// respawns after a delay. The spawn point is leased the moment the player is lost (it counts
+    /// as taken for everyone else) and travels in the reconcile state, so the server's choice
+    /// reaches the owner long before the respawn; the owner's own pick only fills in until then.
     /// On the player prefab, spawned by the Session layer's PlayerSpawner.
     /// Replaces the PoC's ShipPlayer (minus seats, helm and fighters).
     /// </summary>
@@ -39,6 +45,12 @@ namespace WTA.Player
         /// Every player alive on this peer, for spawn checks.
         /// </summary>
         private static readonly List<PlayerSim> _players = new();
+
+        /// <summary>
+        /// Raised when this player gets lost in space, on every peer that simulates it, once per
+        /// loss (not again during replays). For the UI and stats (M8).
+        /// </summary>
+        public event Action LostInSpace;
 
         /// <summary>
         /// Movement numbers.
@@ -85,11 +97,51 @@ namespace WTA.Player
         /// </summary>
         private MoveMode _mode;
 
+        /// <summary>
+        /// Magboots are switched on.
+        /// </summary>
+        private bool _bootsOn;
+
+        /// <summary>
+        /// Magboots held a surface last tick.
+        /// </summary>
+        private bool _attached;
+
+        /// <summary>
+        /// Tick at which this lost player respawns; 0 while alive and present.
+        /// </summary>
+        private long _respawnAtTick;
+
+        /// <summary>
+        /// Spawn point leased for the pending respawn, or -1.
+        /// </summary>
+        private int _respawnIndex = -1;
+
+        /// <summary>
+        /// Set by a respawn outside a replay, so the next post-tick restarts the drawing there
+        /// (and, for the owner, the look) instead of blending across the teleport.
+        /// </summary>
+        private bool _respawned;
+
         /// <inheritdoc cref="_body"/>
         public FrameBody Body => _body;
 
         /// <inheritdoc cref="_mode"/>
         public MoveMode Mode => _mode;
+
+        /// <inheritdoc cref="_bootsOn"/>
+        public bool BootsOn => _bootsOn;
+
+        /// <inheritdoc cref="_attached"/>
+        public bool Attached => _attached;
+
+        /// <inheritdoc cref="_respawnAtTick"/>
+        public long RespawnAtTick => _respawnAtTick;
+
+        /// <summary>
+        /// True while lost and waiting to respawn.
+        /// </summary>
+        public bool IsLost => _respawnAtTick != 0;
 
         /// <summary>
         /// Creates the body and hooks into the tick, on every peer.
@@ -110,7 +162,8 @@ namespace WTA.Player
         public override void OnStartServer()
         {
             _spawnIndex.Value = PickSpawnIndex();
-            PlaceAtSpawn();
+            PlaceAtSpawn(_spawnIndex.Value);
+            _view.Bind(_body);
         }
 
         /// <summary>
@@ -120,7 +173,10 @@ namespace WTA.Player
         public override void OnStartClient()
         {
             if (!IsServerStarted)
-                PlaceAtSpawn();
+            {
+                PlaceAtSpawn(_spawnIndex.Value);
+                _view.Bind(_body);
+            }
             if (!IsOwner)
                 return;
             _look.ResetTo(_body.Frame, _body.Rotation);
@@ -195,8 +251,8 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// The first crew-ship spawn point with no other player's body within the clearance, or
-        /// one picked by player count if they are all taken.
+        /// The first free crew-ship spawn point, or one picked by player count if they are all
+        /// taken.
         /// </summary>
         private int PickSpawnIndex()
         {
@@ -205,22 +261,26 @@ namespace WTA.Player
                 return -1;
             for (int i = 0; i < ship.SpawnPoses.Count; i++)
             {
-                if (IsSpawnFree(ship, SpawnCentre(ship.SpawnPoses[i])))
+                if (IsSpawnFree(ship, i))
                     return i;
             }
             return _players.Count % ship.SpawnPoses.Count;
         }
 
         /// <summary>
-        /// True if no other player's body is near a ship-local point on that ship.
+        /// True if no other player's body is near a spawn point and no other lost player has it
+        /// leased for their respawn.
         /// </summary>
-        private bool IsSpawnFree(ShipRoot ship, Vector3 centre)
+        private bool IsSpawnFree(ShipRoot ship, int index)
         {
+            Vector3 centre = SpawnCentre(ship.SpawnPoses[index]);
             foreach (PlayerSim other in _players)
             {
-                if (other == this || other._body == null || other._body.Frame != ship.ShipId)
+                if (other == this || other._body == null)
                     continue;
-                if (Vector3.Distance(other._body.Position, centre) < SpawnClearance)
+                if (other.IsLost && other._respawnIndex == index)
+                    return false;
+                if (other._body.Frame == ship.ShipId && Vector3.Distance(other._body.Position, centre) < SpawnClearance)
                     return false;
             }
             return true;
@@ -235,13 +295,13 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// Puts the body at the chosen spawn point in the crew ship's frame, at rest, and starts
-        /// drawing it there. Falls back to the world origin if there is no crew ship or spawn.
+        /// Puts the body at a crew-ship spawn point, at rest, in the crew ship's frame. Falls back
+        /// to the world origin if there is no crew ship or no such spawn. Drawing is restarted by
+        /// the caller.
         /// </summary>
-        private void PlaceAtSpawn()
+        private void PlaceAtSpawn(int index)
         {
             ShipRoot ship = FindCrewShip();
-            int index = _spawnIndex.Value;
             if (ship != null && index >= 0 && index < ship.SpawnPoses.Count)
             {
                 Pose spawn = ship.SpawnPoses[index];
@@ -253,7 +313,6 @@ namespace WTA.Player
                 _body.SetFrame(FrameMath.World);
                 _body.Place(Vector3.zero, Quaternion.identity, Vector3.zero);
             }
-            _view.Bind(_body);
         }
 
         /// <summary>
@@ -284,11 +343,78 @@ namespace WTA.Player
         {
             if (_body == null || !SimClock.IsReady)
                 return;
-            long previousTick = SimClock.SimTick - 1;
+            long tick = SimClock.SimTick;
+            long previousTick = tick - 1;
             float delta = (float)TimeManager.TickDelta;
+            bool replayed = state.ContainsReplayed();
+
+            if (IsLost && tick >= _respawnAtTick)
+                Respawn(replayed);
+            if (!IsLost && IsAdrift(previousTick))
+                BecomeLost(tick, replayed);
+            if (IsLost)
+            {
+                _body.UpdateFrame(previousTick);
+                _attached = false;
+                _mode = MoveMode.Float;
+                return;
+            }
+
+            if (input.BootsToggle)
+                _bootsOn = !_bootsOn;
             _body.UpdateFrame(previousTick);
             Quaternion look = IsValid(input.Look) ? LookInBodyFrame(input, previousTick) : _body.Rotation;
-            _mode = PlayerMotor.Step(_body, look, input, _tuning, previousTick, delta);
+            _mode = PlayerMotor.Step(_body, look, input, _tuning, _bootsOn, ref _attached, previousTick, delta);
+        }
+
+        /// <summary>
+        /// True if the body is in the world frame and further than the lost distance from every
+        /// ready ship. Never true while no ship is ready.
+        /// </summary>
+        private bool IsAdrift(long tick)
+        {
+            if (_body.Frame != FrameMath.World)
+                return false;
+            Vector3 position = _body.Position;
+            bool anyShip = false;
+            foreach (ShipRoot ship in ShipRegistry.All)
+            {
+                if (!ship.Pose.IsReady)
+                    continue;
+                anyShip = true;
+                ship.Pose.GetPose(tick, out Vector3 shipPosition, out _);
+                if (Vector3.Distance(position, shipPosition) <= _tuning.LostDistance)
+                    return false;
+            }
+            return anyShip;
+        }
+
+        /// <summary>
+        /// Marks the player lost: sets the respawn tick the respawn delay ahead and leases a spawn
+        /// point for it now.
+        /// </summary>
+        private void BecomeLost(long tick, bool replayed)
+        {
+            _respawnAtTick = tick + (long)Math.Ceiling(_tuning.RespawnDelay / TimeManager.TickDelta);
+            _respawnIndex = PickSpawnIndex();
+            _attached = false;
+            if (!replayed)
+                LostInSpace?.Invoke();
+        }
+
+        /// <summary>
+        /// Places the body at the leased spawn point (or a fresh pick if none was leased) and
+        /// clears the respawn.
+        /// </summary>
+        private void Respawn(bool replayed)
+        {
+            int index = _respawnIndex >= 0 ? _respawnIndex : PickSpawnIndex();
+            PlaceAtSpawn(index);
+            _respawnAtTick = 0;
+            _respawnIndex = -1;
+            _attached = false;
+            if (!replayed)
+                _respawned = true;
         }
 
         /// <summary>
@@ -304,17 +430,25 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// After every tick: snapshot for drawing, then the reconcile.
+        /// After every tick: restart drawing after a respawn, snapshot for drawing, then the
+        /// reconcile.
         /// </summary>
         private void TimeManager_OnPostTick()
         {
+            if (_respawned)
+            {
+                _respawned = false;
+                _view.Bind(_body);
+                if (IsOwner)
+                    _look.ResetTo(_body.Frame, _body.Rotation);
+            }
             _view.TakeSnapshot();
             CreateReconcile();
         }
 
         /// <summary>
-        /// Packs the body's state and passes it to the reconcile. FishNet sends it from the server
-        /// and stores it locally on clients.
+        /// Packs the player's state and passes it to the reconcile. FishNet sends it from the
+        /// server and stores it locally on clients.
         /// </summary>
         public override void CreateReconcile()
         {
@@ -326,12 +460,16 @@ namespace WTA.Player
                 Position = _body.Position,
                 Rotation = _body.Rotation,
                 Velocity = _body.Velocity,
+                BootsOn = _bootsOn,
+                Attached = _attached,
+                RespawnAtTick = _respawnAtTick,
+                RespawnIndex = _respawnIndex,
             };
             ReconcileState(state);
         }
 
         /// <summary>
-        /// Puts the body back to a server state before replaying later inputs.
+        /// Puts the player back to a server state before replaying later inputs.
         /// </summary>
         [Reconcile]
         private void ReconcileState(PlayerState state, Channel channel = Channel.Unreliable)
@@ -340,6 +478,10 @@ namespace WTA.Player
                 return;
             _body.SetFrame(state.Frame);
             _body.Place(state.Position, IsValid(state.Rotation) ? state.Rotation : Quaternion.identity, state.Velocity);
+            _bootsOn = state.BootsOn;
+            _attached = state.Attached;
+            _respawnAtTick = state.RespawnAtTick;
+            _respawnIndex = state.RespawnIndex;
         }
 
         /// <summary>

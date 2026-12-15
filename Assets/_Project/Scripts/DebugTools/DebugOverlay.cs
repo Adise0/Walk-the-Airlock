@@ -2,7 +2,9 @@
 using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WTA.Bodies;
 using WTA.Core;
+using WTA.Player;
 using WTA.Ships;
 
 namespace WTA.DebugTools
@@ -13,7 +15,9 @@ namespace WTA.DebugTools
     /// pose at the latest tick divisible by 30. That tick is the same on every peer, so the
     /// hashes must match across the server and all clients: if one differs, the pose isn't a pure
     /// function of the tick. Below each ship it shows how many times that ship's physics proxy
-    /// stepped for the last tick: 1 normally, more right after a replay.
+    /// stepped for the last tick: 1 normally, more right after a replay. On a client it also shows
+    /// the local player: frame, movement mode, magboots, speed in the frame, and the respawn
+    /// countdown while lost in space.
     /// Sits on a debug object in the raid scene. Compiled only in the editor and development
     /// builds. Replaces the PoC's on-screen tick readout.
     /// </summary>
@@ -34,6 +38,11 @@ namespace WTA.DebugTools
         /// Reused to build the overlay text each frame.
         /// </summary>
         private readonly StringBuilder _text = new();
+
+        /// <summary>
+        /// This client's own player, found on demand.
+        /// </summary>
+        private PlayerSim _localPlayer;
 
         /// <summary>
         /// Toggles the overlay on F3.
@@ -70,6 +79,7 @@ namespace WTA.DebugTools
             long hashTick = SimClock.SimTick / HashInterval * HashInterval;
             _text.AppendLine($"SimTick {SimClock.SimTick}   RenderTick {SimClock.RenderTick:F2}");
             _text.AppendLine($"Offset {SimClock.Offset} ({(SimClock.HasExactOffset ? "exact" : "estimated")})");
+            AppendLocalPlayer();
             _text.AppendLine($"Pose hashes at tick {hashTick}:");
             foreach (ShipRoot ship in ShipRegistry.All)
                 AppendShip(ship, hashTick);
@@ -96,6 +106,37 @@ namespace WTA.DebugTools
             _text.AppendLine();
             if (ship.Proxy != null)
                 _text.AppendLine($"      proxy steps last tick {ship.Proxy.StepsLastTick} (max {ship.Proxy.MaxStepsPerTick})");
+        }
+
+        /// <summary>
+        /// The local player's lines: frame, mode, magboots and speed, then the respawn countdown
+        /// while lost. Nothing on the server or before the player spawns.
+        /// </summary>
+        private void AppendLocalPlayer()
+        {
+            if (_localPlayer == null)
+                _localPlayer = FindLocalPlayer();
+            if (_localPlayer == null || _localPlayer.Body == null)
+                return;
+            FrameBody body = _localPlayer.Body;
+            string frame = body.Frame == FrameMath.World ? "world" : $"ship #{body.Frame}";
+            string boots = _localPlayer.BootsOn ? (_localPlayer.Attached ? "on, attached" : "on") : "off";
+            _text.AppendLine($"You: {frame} | {_localPlayer.Mode} | boots {boots} | {body.Velocity.magnitude:F1} m/s");
+            if (_localPlayer.IsLost)
+                _text.AppendLine($"LOST IN SPACE: respawn in {(_localPlayer.RespawnAtTick - SimClock.SimTick) * SimClock.TickDelta:F1} s");
+        }
+
+        /// <summary>
+        /// The player this client owns, or null.
+        /// </summary>
+        private static PlayerSim FindLocalPlayer()
+        {
+            foreach (PlayerSim player in FindObjectsByType<PlayerSim>())
+            {
+                if (player.IsOwner)
+                    return player;
+            }
+            return null;
         }
 
         /// <summary>

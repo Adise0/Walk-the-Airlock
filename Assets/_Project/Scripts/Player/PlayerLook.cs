@@ -7,10 +7,12 @@ namespace WTA.Player
 {
     /// <summary>
     /// The owner's view, kept relative to the frame the body is drawn in, so a turning ship
-    /// doesn't drag the aim. M3 has the upright view only: yaw and pitch around the body's up.
-    /// The basis follows the body's up as it changes, and any tilt left over from entering the
-    /// upright view at an angle eases out at the upright turn speed. Free 6-DoF look while
-    /// floating arrives in M4.
+    /// doesn't drag the aim. Two kinds, picked by the mode of the latest simulated tick:
+    /// - Upright (walking or on magboots): yaw and pitch around the body's up. The basis follows
+    ///   the body's up as it changes, and any tilt left over from entering the upright view at an
+    ///   angle eases out at the upright turn speed.
+    /// - Free (floating): full 6-DoF; the mouse turns the view around its own axes and Q/E rolls
+    ///   it.
     /// When the drawn frame changes, the view is carried over through world space, so it doesn't
     /// snap.
     /// Outputs: <see cref="LookRotation"/> and <see cref="LookFrame"/> (sent with each tick's
@@ -42,6 +44,12 @@ namespace WTA.Player
         /// </summary>
         [SerializeField]
         private FrameBodyView _view;
+
+        /// <summary>
+        /// The player's simulation, for the current movement mode.
+        /// </summary>
+        [SerializeField]
+        private PlayerSim _sim;
 
         /// <summary>
         /// The view's base orientation: its up follows the body's up.
@@ -106,6 +114,19 @@ namespace WTA.Player
                 CarryOverToFrame(_view.DrawnFrame, renderTick);
 
             Vector2 delta = _input.LookDelta * _tuning.MouseSensitivity;
+            if (_sim.Mode == MoveMode.Float)
+                UpdateFree(delta);
+            else
+                UpdateUpright(delta);
+            WorldLook = FrameMath.RotationToWorld(LookFrame, renderTick, LookRotation);
+        }
+
+        /// <summary>
+        /// Yaw and pitch around the drawn body's up, setting the basis up first if the view just
+        /// became upright.
+        /// </summary>
+        private void UpdateUpright(Vector2 delta)
+        {
             Vector3 bodyUp = _view.DrawnRotationInFrame * Vector3.up;
             if (!_upright)
                 EnterUpright(bodyUp);
@@ -116,7 +137,17 @@ namespace WTA.Player
             _pitch = Mathf.Clamp(_pitch - delta.y, -MaxPitch, MaxPitch);
             _align = Quaternion.RotateTowards(_align, Quaternion.identity, _tuning.UprightTurnSpeed * Time.deltaTime);
             LookRotation = _align * _basis * Quaternion.Euler(_pitch, _yaw, 0f);
-            WorldLook = FrameMath.RotationToWorld(LookFrame, renderTick, LookRotation);
+        }
+
+        /// <summary>
+        /// Turns the view around its own axes: mouse for pitch and yaw, Q/E for roll. The upright
+        /// basis is set up again next time the view becomes upright.
+        /// </summary>
+        private void UpdateFree(Vector2 delta)
+        {
+            _upright = false;
+            float roll = _input.Roll * _tuning.RollSpeed * Time.deltaTime;
+            LookRotation = Quaternion.Normalize(LookRotation * Quaternion.Euler(-delta.y, delta.x, roll));
         }
 
         /// <summary>
