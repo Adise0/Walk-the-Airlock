@@ -1,12 +1,4 @@
-/* Shared look of every screen. Change colours and sizes here. */
-
-:root {
-    --ink: rgb(236, 232, 222);
-    --ink-dim: rgb(150, 152, 158);
-    --accent: rgb(255, 176, 64);
-    --panel: rgba(16, 18, 24, 0.94);
-    --line: rgba(255, 255, 255, 0.12);
-}
+/* Shared look of every screen. Colours and fonts are in Theme.tss. */
 
 .screen {
     position: absolute;
@@ -16,22 +8,27 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: rgba(0, 4, 6, 0.6);
     color: var(--ink);
     font-size: 22px;
+    letter-spacing: 1px;
 }
 
 .panel {
     width: 900px;
     padding: 48px;
     background-color: var(--panel);
-    border-top-width: 4px;
-    border-top-color: var(--accent);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: var(--accent);
 }
 
 .title {
     font-size: 52px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
+    letter-spacing: 6px;
+    color: var(--accent);
+    text-shadow: 0 0 5px rgba(64, 232, 224, 0.55);
 }
 
 .subtitle {
@@ -44,15 +41,18 @@
     padding: 0 32px;
     margin: 0;
     font-size: 22px;
-    -unity-font-style: bold;
-    color: rgb(20, 20, 24);
+    -unity-font-definition: var(--font-bold);
+    letter-spacing: 3px;
+    color: var(--deep);
     background-color: var(--accent);
-    border-width: 0;
+    border-width: 1px;
+    border-color: var(--accent);
     border-radius: 0;
 }
 
 .button:hover {
-    background-color: rgb(255, 200, 120);
+    color: var(--deep);
+    background-color: rgb(170, 255, 250);
 }
 
 .button:disabled {

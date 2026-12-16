@@ -40,7 +40,7 @@ namespace WTA.UI
             if (busy != IsShown)
                 SetShown(busy);
             if (busy)
-                _status.text = connecting ? $"Connecting to {_session.Address}..." : "Loading the raid...";
+                _status.text = connecting ? $"CONNECTING TO {_session.Address}..." : "LOADING THE RAID...";
         }
     }
 }

@@ -108,7 +108,7 @@ namespace WTA.Player
         private float _eyeHeight = 0.7f;
 
         /// <summary>
-        /// Degrees the view turns per mouse count.
+        /// Degrees the view turns per mouse count, before the player's own sensitivity setting.
         /// </summary>
         [Header("Look")]
         [SerializeField, Min(0f)]
@@ -119,13 +119,6 @@ namespace WTA.Player
         /// </summary>
         [SerializeField, Min(0f)]
         private float _rollSpeed = 90f;
-
-        /// <summary>
-        /// Field of view of the player camera, in degrees. ASSUMPTION: the spec's settings
-        /// default, used until the settings menu exists.
-        /// </summary>
-        [SerializeField, Range(70f, 100f)]
-        private float _fieldOfView = 85f;
 
         /// <summary>
         /// Distance from the eyes at which the camera starts drawing, in metres. Must stay well
@@ -237,9 +230,6 @@ namespace WTA.Player
 
         /// <inheritdoc cref="_rollSpeed"/>
         public float RollSpeed => _rollSpeed;
-
-        /// <inheritdoc cref="_fieldOfView"/>
-        public float FieldOfView => _fieldOfView;
 
         /// <inheritdoc cref="_nearClip"/>
         public float NearClip => _nearClip;

@@ -35,6 +35,11 @@ namespace WTA.UI
         private const float LowShare = 0.35f;
 
         /// <summary>
+        /// Segments of the health bar.
+        /// </summary>
+        private const int SegmentCount = 20;
+
+        /// <summary>
         /// The full-screen flash.
         /// </summary>
         private readonly VisualElement _flashElement;
@@ -45,9 +50,14 @@ namespace WTA.UI
         private readonly VisualElement _health;
 
         /// <summary>
-        /// The filled part of the bar.
+        /// The segments of the bar, from left to right.
         /// </summary>
-        private readonly VisualElement _healthFill;
+        private readonly VisualElement[] _segments = new VisualElement[SegmentCount];
+
+        /// <summary>
+        /// Health in figures.
+        /// </summary>
+        private readonly Label _healthText;
 
         /// <summary>
         /// The hotbar slots, in the order of <see cref="HotbarSlot"/>.
@@ -90,13 +100,20 @@ namespace WTA.UI
         private float _flash;
 
         /// <summary>
-        /// Finds the parts.
+        /// Finds the parts and fills the health bar with its segments.
         /// </summary>
         public HudStatus(VisualElement root)
         {
             _flashElement = root.Q("flash");
             _health = root.Q("health");
-            _healthFill = root.Q("health-fill");
+            _healthText = root.Q<Label>("health-text");
+            VisualElement bar = root.Q("health-bar");
+            for (int i = 0; i < SegmentCount; i++)
+            {
+                _segments[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+                _segments[i].AddToClassList("health__segment");
+                bar.Add(_segments[i]);
+            }
             _slots = new[] { root.Q("slot-hands"), root.Q("slot-rifle") };
             _modeIcon = root.Q("mode-icon");
             _modeName = root.Q<Label>("mode-name");
@@ -115,7 +132,7 @@ namespace WTA.UI
                 _slots[i].EnableInClassList("slot--selected", !player.IsCarrying && (int)player.Slot == i);
             ShowMovement(player);
             Crate.GetSecured(out int count, out int value);
-            _cargo.text = $"{count} {(count == 1 ? "crate" : "crates")}  {value} cr";
+            _cargo.text = $"{count} {(count == 1 ? "CRATE" : "CRATES")}  {value} CR";
         }
 
         /// <summary>
@@ -126,7 +143,10 @@ namespace WTA.UI
             _flash = share < _lastShare - HitShare ? 1f : Mathf.MoveTowards(_flash, 0f, delta / FlashSeconds);
             _lastShare = share;
             _flashElement.style.opacity = _flash * FlashOpacity;
-            _healthFill.style.width = Length.Percent(Mathf.Clamp01(share) * 100f);
+            int lit = Mathf.CeilToInt(share * SegmentCount);
+            for (int i = 0; i < SegmentCount; i++)
+                _segments[i].EnableInClassList("health__segment--on", i < lit);
+            _healthText.text = $"{Mathf.CeilToInt(share * 100f)}%";
             _health.EnableInClassList("health--low", share < LowShare);
         }
 
@@ -140,10 +160,10 @@ namespace WTA.UI
             _modeIcon.EnableInClassList("icon--gravity", !holding && !floating);
             _modeIcon.EnableInClassList("icon--attached", holding);
             _modeIcon.EnableInClassList("icon--floating", floating);
-            _modeName.text = holding ? "Boots attached" : floating ? "Floating" : "Gravity";
+            _modeName.text = holding ? "BOOTS ATTACHED" : floating ? "FLOATING" : "GRAVITY";
             _bootsIcon.EnableInClassList("icon--boots-on", player.BootsOn);
             _bootsIcon.EnableInClassList("icon--boots-off", !player.BootsOn);
-            _bootsName.text = player.BootsOn ? "Boots on" : "Boots off";
+            _bootsName.text = player.BootsOn ? "BOOTS ON" : "BOOTS OFF";
         }
     }
 }

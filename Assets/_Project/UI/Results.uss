@@ -9,12 +9,14 @@
 .figure {
     width: 32%;
     padding: 16px;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--glass);
+    border-left-width: 3px;
+    border-left-color: var(--accent);
 }
 
 .figure__number {
     font-size: 44px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     color: var(--accent);
 }
 
@@ -48,6 +50,6 @@
 
 .actions {
     flex-direction: row;
-    justify-content: flex-end;
+    justify-content: space-between;
     margin-top: 32px;
 }

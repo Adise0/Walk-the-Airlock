@@ -113,7 +113,9 @@ namespace WTA.Player
             if (_view.DrawnFrame != LookFrame)
                 CarryOverToFrame(_view.DrawnFrame, renderTick);
 
-            Vector2 delta = _input.LookDelta * _tuning.MouseSensitivity;
+            Vector2 delta = _input.LookDelta * (_tuning.MouseSensitivity * GameSettings.Sensitivity);
+            if (GameSettings.InvertY)
+                delta.y = -delta.y;
             if (_sim.Mode == MoveMode.Float)
                 UpdateFree(delta);
             else

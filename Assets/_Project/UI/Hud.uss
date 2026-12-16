@@ -1,4 +1,5 @@
-/* The display while playing. To change an icon, replace its file in Icons or its line below. */
+/* The display while playing. Colours and fonts are in Theme.tss. To change an icon, replace its file
+   in Icons or its line below. */
 
 .fill,
 .hud {
@@ -11,8 +12,9 @@
 
 .hud {
     color: var(--ink);
-    font-size: 22px;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    font-size: 21px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 3px rgba(64, 232, 224, 0.45);
 }
 
 .hud .unity-label {
@@ -23,15 +25,15 @@
 /* Icons */
 
 .icon {
-    width: 44px;
-    height: 44px;
+    width: 34px;
+    height: 34px;
     background-size: contain;
-    -unity-background-image-tint-color: var(--ink);
+    -unity-background-image-tint-color: var(--accent);
 }
 
 .icon--small {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
 }
 
 .icon--gravity {
@@ -70,6 +72,87 @@
     background-image: url("Icons/Cargo.svg");
 }
 
+/* The tilted blocks in the corners */
+
+.block {
+    position: absolute;
+    width: 330px;
+    padding: 8px 14px 12px 14px;
+    background-color: var(--glass);
+    border-top-width: 3px;
+    border-bottom-width: 1px;
+    border-color: var(--accent);
+}
+
+.hud .block__title {
+    padding-bottom: 5px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+    font-size: 17px;
+    letter-spacing: 3px;
+    color: var(--accent);
+}
+
+.state {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.hud .state__name {
+    margin-left: 14px;
+}
+
+.movement {
+    left: 70px;
+    bottom: 70px;
+    rotate: -4deg;
+}
+
+.cargo {
+    right: 70px;
+    top: 70px;
+    rotate: -5deg;
+}
+
+.comms {
+    left: 70px;
+    top: 70px;
+    width: 460px;
+    rotate: 5deg;
+}
+
+.hud .message {
+    margin-top: 8px;
+    font-size: 19px;
+    white-space: normal;
+}
+
+/* The arcs left and right of the middle */
+
+.bracket {
+    position: absolute;
+    top: 50%;
+    width: 36px;
+    height: 360px;
+    margin-top: -180px;
+    background-image: url("Icons/Bracket.svg");
+    background-size: contain;
+    -unity-background-image-tint-color: var(--accent);
+    opacity: 0.55;
+}
+
+.bracket--left {
+    left: 50%;
+    margin-left: -420px;
+}
+
+.bracket--right {
+    right: 50%;
+    margin-right: -420px;
+    scale: -1 1;
+}
+
 /* Crosshair, hold ring and prompts */
 
 .centre {
@@ -87,14 +170,18 @@
     width: 6px;
     height: 6px;
     border-radius: 3px;
-    background-color: rgba(255, 255, 255, 0.45);
+    background-color: var(--ink);
+    opacity: 0.7;
 }
 
 .crosshair--active {
-    width: 10px;
-    height: 10px;
-    border-radius: 5px;
-    background-color: var(--accent);
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    border-width: 2px;
+    border-color: var(--accent);
+    background-color: rgba(0, 0, 0, 0);
+    opacity: 1;
 }
 
 .hold-ring {
@@ -123,59 +210,55 @@
     color: var(--ink-dim);
 }
 
-/* Bottom left: gravity, boots */
-
-.movement {
-    position: absolute;
-    left: 40px;
-    bottom: 36px;
-}
-
-.state {
-    flex-direction: row;
-    align-items: center;
-    margin-top: 10px;
-}
-
-.hud .state__name {
-    margin-left: 14px;
-}
-
 /* Bottom middle: health, hotbar */
 
 .bottom {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 36px;
+    bottom: 40px;
     align-items: center;
 }
 
 .health {
     flex-direction: row;
     align-items: center;
-    width: 300px;
+    width: 400px;
     margin-bottom: 14px;
 }
 
 .health__bar {
     flex-grow: 1;
-    height: 12px;
-    margin-left: 10px;
-    background-color: rgba(0, 0, 0, 0.55);
+    flex-direction: row;
+    height: 14px;
+    margin: 0 10px;
 }
 
-.health__fill {
-    height: 100%;
-    background-color: var(--ink);
+.health__segment {
+    flex-grow: 1;
+    margin-right: 3px;
+    background-color: var(--line);
 }
 
-.health--low .health__fill {
-    background-color: rgb(232, 64, 48);
+.health__segment--on {
+    background-color: var(--accent);
+}
+
+.hud .health__text {
+    width: 62px;
+    -unity-text-align: middle-right;
+}
+
+.health--low .health__segment--on {
+    background-color: var(--danger);
 }
 
 .health--low .icon {
-    -unity-background-image-tint-color: rgb(232, 64, 48);
+    -unity-background-image-tint-color: var(--danger);
+}
+
+.hud .health--low .health__text {
+    color: var(--danger);
 }
 
 .hotbar {
@@ -183,20 +266,22 @@
 }
 
 .slot {
-    width: 96px;
-    height: 72px;
+    width: 104px;
+    height: 68px;
     margin: 0 5px;
     align-items: center;
     justify-content: center;
-    background-color: rgba(10, 12, 16, 0.5);
-    border-bottom-width: 3px;
-    border-bottom-color: rgba(0, 0, 0, 0);
-    opacity: 0.55;
+    background-color: var(--glass);
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--line);
+    opacity: 0.6;
 }
 
 .slot--selected {
+    border-bottom-width: 4px;
+    border-color: var(--accent);
     opacity: 1;
-    border-bottom-color: var(--accent);
 }
 
 .hud .slot__key {
@@ -205,36 +290,6 @@
     top: 4px;
     font-size: 15px;
     color: var(--ink-dim);
-}
-
-/* Top right: secured cargo */
-
-.cargo {
-    position: absolute;
-    right: 40px;
-    top: 36px;
-    flex-direction: row;
-    align-items: center;
-}
-
-.hud .cargo__text {
-    margin-left: 12px;
-}
-
-/* Top middle: messages */
-
-.messages {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 36px;
-    align-items: center;
-}
-
-.hud .message {
-    margin-bottom: 6px;
-    padding: 6px 18px;
-    background-color: rgba(10, 12, 16, 0.6);
 }
 
 /* In open space */
@@ -261,7 +316,7 @@
     top: 20px;
     width: 240px;
     left: -120px;
-    font-size: 19px;
+    font-size: 18px;
     -unity-text-align: upper-center;
 }
 
@@ -271,14 +326,18 @@
     right: 0;
     top: 26%;
     font-size: 28px;
-    color: var(--accent);
+    letter-spacing: 3px;
+    color: var(--warn);
+    text-shadow: 0 0 4px rgba(255, 176, 64, 0.6);
     -unity-text-align: middle-center;
 }
 
 .warning--urgent {
     font-size: 52px;
-    -unity-font-style: bold;
-    color: rgb(255, 80, 60);
+    letter-spacing: 8px;
+    -unity-font-definition: var(--font-bold);
+    color: var(--danger);
+    text-shadow: 0 0 5px rgba(255, 72, 56, 0.7);
 }
 
 /* Dead or lost, and being hit */
@@ -286,11 +345,15 @@
 .out {
     align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.75);
+    background-color: rgba(0, 4, 6, 0.8);
+}
+
+.out .title {
+    color: var(--danger);
+    text-shadow: 0 0 5px rgba(255, 72, 56, 0.6);
 }
 
 .out__time {
-    color: var(--ink-dim);
     font-size: 28px;
 }
 

@@ -1,5 +1,3 @@
-using UnityEngine.UIElements;
-
 namespace WTA.UI
 {
     /// <summary>
@@ -9,28 +7,5 @@ namespace WTA.UI
     /// the WTA_Input asset.
     /// New in the slice.
     /// </summary>
-    public class ControlsScreen : MenuScreen
-    {
-        /// <inheritdoc/>
-        protected override void Build()
-        {
-            Screen.Q<Button>("back").clicked += Close;
-        }
-
-        /// <summary>
-        /// Shows the list.
-        /// </summary>
-        public void Open()
-        {
-            SetShown(true);
-        }
-
-        /// <summary>
-        /// Goes back to the menu below.
-        /// </summary>
-        public void Close()
-        {
-            SetShown(false);
-        }
-    }
+    public class ControlsScreen : MenuOverlay { }
 }

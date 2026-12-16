@@ -148,8 +148,8 @@ namespace WTA.UI
         private void ShowOut()
         {
             double seconds = (_player.RespawnAtTick - SimClock.SimTick) * SimClock.TickDelta;
-            _outTitle.text = _player.IsDead ? "You died" : "You drifted into the void";
-            _outTime.text = $"Back in {Mathf.Max(0f, (float)seconds):F1} s";
+            _outTitle.text = _player.IsDead ? "YOU DIED" : "YOU DRIFTED INTO THE VOID";
+            _outTime.text = $"BACK IN {Mathf.Max(0f, (float)seconds):F1} S";
         }
 
         /// <summary>

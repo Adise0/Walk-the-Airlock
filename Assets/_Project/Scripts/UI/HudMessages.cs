@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace WTA.UI
 {
     /// <summary>
-    /// The crew messages at the top of the screen. Each stays a few seconds; when there are too
-    /// many, the oldest goes first.
+    /// The crew messages, in the comms block at the top left. Each stays a few seconds; when there
+    /// are too many, the oldest goes first.
     /// Part of the <see cref="Hud"/>; plain C#. The messages come from the Session layer's RaidFeed.
     /// New in the slice.
     /// </summary>
@@ -46,13 +46,14 @@ namespace WTA.UI
         }
 
         /// <summary>
-        /// Shows a message. It is shown exactly as written, since it can hold a player's name.
+        /// Shows a message, in capitals. Nothing in it is read as formatting, since it can hold a
+        /// player's name.
         /// </summary>
         public void Add(string text)
         {
             if (_timeLeft.Count == MaxMessages)
                 RemoveOldest();
-            Label label = new(text) { enableRichText = false, pickingMode = PickingMode.Ignore };
+            Label label = new(text.ToUpperInvariant()) { enableRichText = false, pickingMode = PickingMode.Ignore };
             label.AddToClassList("message");
             _list.Add(label);
             _timeLeft.Add(StaySeconds);

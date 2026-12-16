@@ -29,7 +29,6 @@ MonoBehaviour:
   _eyeHeight: 0.7
   _mouseSensitivity: 0.1
   _rollSpeed: 90
-  _fieldOfView: 85
   _nearClip: 0.05
   _carryWalkMultiplier: 0.7
   _carryThrustMultiplier: 0.6

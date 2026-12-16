@@ -99,12 +99,12 @@ namespace WTA.UI
         }
 
         /// <summary>
-        /// Writes a line, or hides it if there is no text.
+        /// Writes a line in capitals, or hides it if there is no text.
         /// </summary>
         private static void SetLine(Label line, string text, bool usable)
         {
             Hud.SetVisible(line, text != null);
-            line.text = text ?? "";
+            line.text = text == null ? "" : text.ToUpperInvariant();
             line.EnableInClassList(BlockedClass, !usable);
         }
     }

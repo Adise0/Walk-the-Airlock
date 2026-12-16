@@ -5,8 +5,8 @@ using WTA.Session;
 namespace WTA.UI
 {
     /// <summary>
-    /// The main menu: name, server address, Join, Controls and Quit, and why the last session
-    /// ended. Shown whenever this client is offline.
+    /// The main menu: name, server address, Join, Settings, Controls and Quit, and why the last
+    /// session ended. Shown whenever this client is offline.
     /// Lives under the NetworkManager object, so it is there in every scene.
     /// Replaces the temporary join panel.
     /// </summary>
@@ -23,6 +23,12 @@ namespace WTA.UI
         /// </summary>
         [SerializeField]
         private ControlsScreen _controls;
+
+        /// <summary>
+        /// Opened by the Settings button.
+        /// </summary>
+        [SerializeField]
+        private SettingsScreen _settings;
 
         /// <summary>
         /// The player's name.
@@ -49,6 +55,7 @@ namespace WTA.UI
             _problem.enableRichText = false;
             Screen.Q<Label>("version").text = $"v{Application.version}";
             Screen.Q<Button>("join").clicked += Join_Clicked;
+            Screen.Q<Button>("settings").clicked += _settings.Open;
             Screen.Q<Button>("controls").clicked += _controls.Open;
             Screen.Q<Button>("quit").clicked += Application.Quit;
         }

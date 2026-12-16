@@ -1,0 +1,76 @@
+/* The settings screen only. The open list of a dropdown is styled in Theme.tss. */
+
+.settings {
+    width: 760px;
+}
+
+.setting {
+    flex-direction: row;
+    align-items: center;
+    height: 60px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+}
+
+.setting__name {
+    width: 300px;
+    margin: 0;
+    padding: 0;
+}
+
+.setting__value {
+    width: 80px;
+    margin: 0;
+    padding: 0;
+    color: var(--accent);
+    -unity-text-align: middle-right;
+}
+
+.setting__slider {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.setting__slider .unity-base-slider__tracker {
+    background-color: var(--line);
+    border-width: 0;
+}
+
+.setting__slider .unity-base-slider__dragger {
+    background-color: var(--accent);
+    border-width: 0;
+}
+
+.setting__toggle {
+    margin: 0;
+}
+
+.setting__toggle .unity-toggle__checkmark {
+    width: 28px;
+    height: 28px;
+    background-color: var(--glass);
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: 0;
+    -unity-background-image-tint-color: var(--accent);
+}
+
+.setting__list {
+    flex-grow: 1;
+    height: 42px;
+    margin: 0;
+}
+
+.setting__list .unity-base-popup-field__input {
+    margin: 0;
+    padding: 0 12px;
+    color: var(--ink);
+    background-color: var(--glass);
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: 0;
+}
+
+.setting__list .unity-base-popup-field__arrow {
+    -unity-background-image-tint-color: var(--accent);
+}

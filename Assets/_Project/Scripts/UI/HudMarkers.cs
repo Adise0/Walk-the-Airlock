@@ -143,7 +143,7 @@ namespace WTA.UI
         {
             Vector3 eye = _camera.transform.position;
             Vector3 hull = ship.transform.TransformPoint(ship.HullBounds.ClosestPoint(ship.transform.InverseTransformPoint(eye)));
-            marker.Text.text = $"{(ship.Role == ShipRole.Raider ? "Our ship" : "Hauler")}  {Vector3.Distance(eye, hull):F0} m";
+            marker.Text.text = $"{(ship.Role == ShipRole.Raider ? "OUR SHIP" : "HAULER")}  {Vector3.Distance(eye, hull):F0} M";
 
             Vector2 half = _area.layout.size * 0.5f;
             if (float.IsNaN(half.x) || half.x <= EdgeMargin || half.y <= EdgeMargin)
@@ -175,7 +175,7 @@ namespace WTA.UI
             bool urgent = distance >= _lostDistance * UrgentShare;
             Hud.SetVisible(_warning, !urgent || Mathf.Repeat(Time.time * BlinksPerSecond, 1f) < BlinkShare);
             _warning.EnableInClassList("warning--urgent", urgent);
-            _warning.text = urgent ? "TURN BACK" : $"You are drifting away: lost in {_lostDistance - distance:F0} m";
+            _warning.text = urgent ? "TURN BACK" : $"DRIFTING AWAY: LOST IN {_lostDistance - distance:F0} M";
         }
     }
 }

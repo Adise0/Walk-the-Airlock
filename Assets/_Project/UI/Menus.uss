@@ -1,7 +1,7 @@
 /* The main menu, connecting, pause and controls screens. */
 
 .screen--solid {
-    background-color: rgb(12, 14, 19);
+    background-color: var(--deep);
 }
 
 .menu {
@@ -12,8 +12,9 @@
     width: 656px;
     padding: 48px;
     background-color: var(--panel);
-    border-top-width: 4px;
-    border-top-color: var(--accent);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: var(--accent);
 }
 
 .menu .button {
@@ -21,12 +22,14 @@
 }
 
 .button--quiet {
-    color: var(--ink);
-    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--accent);
+    background-color: var(--glass);
+    border-color: var(--line);
 }
 
 .button--quiet:hover {
-    background-color: rgba(255, 255, 255, 0.18);
+    color: var(--deep);
+    background-color: var(--accent);
 }
 
 .caption {
@@ -43,7 +46,7 @@
     padding: 0 16px;
     font-size: 24px;
     color: var(--ink);
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: var(--glass);
     border-width: 1px;
     border-color: var(--line);
     border-radius: 0;
@@ -56,7 +59,7 @@
 
 .problem {
     min-height: 32px;
-    color: rgb(255, 110, 90);
+    color: var(--danger);
     white-space: normal;
 }
 
@@ -85,5 +88,5 @@
 
 .key__name {
     color: var(--accent);
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
 }

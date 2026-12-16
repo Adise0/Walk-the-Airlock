@@ -1,1 +1,48 @@
 @import url("unity-theme://default");
+
+/* Fonts and colours of every screen and the in-game display. Change them here. */
+
+:root {
+    --font: url("Fonts/ChakraPetch-Medium.ttf");
+    --font-bold: url("Fonts/ChakraPetch-Bold.ttf");
+    --ink: rgb(190, 244, 240);
+    --ink-dim: rgb(88, 150, 152);
+    --accent: rgb(64, 232, 224);
+    --warn: rgb(255, 176, 64);
+    --danger: rgb(255, 72, 56);
+    --panel: rgba(2, 18, 23, 0.93);
+    --glass: rgba(0, 40, 46, 0.45);
+    --line: rgba(64, 232, 224, 0.28);
+    --deep: rgb(3, 8, 12);
+    -unity-font-definition: var(--font);
+}
+
+/* The open list of a dropdown. It is drawn outside the screen it belongs to, so its look can't be
+   in that screen's .uss file. */
+
+.unity-base-dropdown__container-outer {
+    background-color: var(--deep);
+    border-color: var(--accent);
+    border-radius: 0;
+}
+
+.unity-base-dropdown__container-inner {
+    background-color: var(--deep);
+}
+
+.unity-base-dropdown__item {
+    min-height: 40px;
+}
+
+.unity-base-dropdown__item:hover {
+    background-color: var(--line);
+}
+
+.unity-base-dropdown__label {
+    color: var(--ink);
+    font-size: 20px;
+}
+
+.unity-base-dropdown__checkmark {
+    -unity-background-image-tint-color: var(--accent);
+}

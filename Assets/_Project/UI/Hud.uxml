@@ -4,6 +4,8 @@
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <ui:VisualElement name="play" class="fill" picking-mode="Ignore">
             <ui:VisualElement name="markers" class="fill" picking-mode="Ignore" />
+            <ui:VisualElement class="bracket bracket--left" picking-mode="Ignore" />
+            <ui:VisualElement class="bracket bracket--right" picking-mode="Ignore" />
             <ui:VisualElement name="centre" class="centre" picking-mode="Ignore">
                 <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
             </ui:VisualElement>
@@ -13,7 +15,8 @@
                 <ui:Label name="secure" class="prompt" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:Label name="warning" class="warning" picking-mode="Ignore" />
-            <ui:VisualElement class="movement" picking-mode="Ignore">
+            <ui:VisualElement class="block movement" picking-mode="Ignore">
+                <ui:Label text="SUIT" class="block__title" picking-mode="Ignore" />
                 <ui:VisualElement class="state" picking-mode="Ignore">
                     <ui:VisualElement name="mode-icon" class="icon icon--gravity" picking-mode="Ignore" />
                     <ui:Label name="mode-name" class="state__name" picking-mode="Ignore" />
@@ -26,9 +29,8 @@
             <ui:VisualElement class="bottom" picking-mode="Ignore">
                 <ui:VisualElement name="health" class="health" picking-mode="Ignore">
                     <ui:VisualElement class="icon icon--small icon--health" picking-mode="Ignore" />
-                    <ui:VisualElement class="health__bar" picking-mode="Ignore">
-                        <ui:VisualElement name="health-fill" class="health__fill" picking-mode="Ignore" />
-                    </ui:VisualElement>
+                    <ui:VisualElement name="health-bar" class="health__bar" picking-mode="Ignore" />
+                    <ui:Label name="health-text" class="health__text" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="hotbar" picking-mode="Ignore">
                     <ui:VisualElement name="slot-hands" class="slot" picking-mode="Ignore">
@@ -41,9 +43,12 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="cargo" picking-mode="Ignore">
-                <ui:VisualElement class="icon icon--small icon--cargo" picking-mode="Ignore" />
-                <ui:Label name="cargo-text" class="cargo__text" picking-mode="Ignore" />
+            <ui:VisualElement class="block cargo" picking-mode="Ignore">
+                <ui:Label text="CARGO" class="block__title" picking-mode="Ignore" />
+                <ui:VisualElement class="state" picking-mode="Ignore">
+                    <ui:VisualElement class="icon icon--cargo" picking-mode="Ignore" />
+                    <ui:Label name="cargo-text" class="state__name" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="out" class="fill out" picking-mode="Ignore">
@@ -51,6 +56,9 @@
             <ui:Label name="out-time" class="out__time" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="flash" class="fill flash" picking-mode="Ignore" />
-        <ui:VisualElement name="messages" class="messages" picking-mode="Ignore" />
+        <ui:VisualElement class="block comms" picking-mode="Ignore">
+            <ui:Label text="COMMS" class="block__title" picking-mode="Ignore" />
+            <ui:VisualElement name="messages" class="messages" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

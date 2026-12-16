@@ -4,15 +4,16 @@
     <ui:VisualElement name="screen" class="screen screen--solid">
         <ui:VisualElement class="menu">
             <ui:Label text="WALK THE AIRLOCK" class="title" />
-            <ui:Label text="Board it. Rob it. Try to get home." class="subtitle" />
-            <ui:Label text="Name" class="caption" />
+            <ui:Label text="BOARD IT. ROB IT. TRY TO GET HOME." class="subtitle" />
+            <ui:Label text="NAME" class="caption" />
             <ui:TextField name="name" class="field" />
-            <ui:Label text="Server address" class="caption" />
+            <ui:Label text="SERVER ADDRESS" class="caption" />
             <ui:TextField name="address" class="field" />
             <ui:Label name="problem" class="problem" />
-            <ui:Button name="join" text="Join" class="button" />
-            <ui:Button name="controls" text="Controls" class="button button--quiet" />
-            <ui:Button name="quit" text="Quit" class="button button--quiet" />
+            <ui:Button name="join" text="JOIN" class="button" />
+            <ui:Button name="settings" text="SETTINGS" class="button button--quiet" />
+            <ui:Button name="controls" text="CONTROLS" class="button button--quiet" />
+            <ui:Button name="quit" text="QUIT" class="button button--quiet" />
         </ui:VisualElement>
         <ui:Label name="version" class="version" />
     </ui:VisualElement>

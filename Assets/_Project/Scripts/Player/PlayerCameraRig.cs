@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using WTA.Bodies;
+using WTA.Core;
 
 namespace WTA.Player
 {
@@ -16,7 +17,7 @@ namespace WTA.Player
     public class PlayerCameraRig : MonoBehaviour
     {
         /// <summary>
-        /// Eye height, field of view and near clip distance.
+        /// Eye height and near clip distance.
         /// </summary>
         [SerializeField]
         private PlayerTuning _tuning;
@@ -51,10 +52,7 @@ namespace WTA.Player
         {
             _camera = Camera.main;
             if (_camera != null)
-            {
-                _camera.fieldOfView = _tuning.FieldOfView;
                 _camera.nearClipPlane = _tuning.NearClip;
-            }
             SetShadowsOnly(true);
             _view.Drawn += View_Drawn;
         }
@@ -69,12 +67,13 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// Places the camera at the eyes of the just-drawn body.
+        /// Places the camera at the eyes of the just-drawn body, with the player's field of view.
         /// </summary>
         private void View_Drawn()
         {
             if (_camera == null)
                 return;
+            _camera.fieldOfView = GameSettings.FieldOfView;
             Transform body = _view.transform;
             _camera.transform.SetPositionAndRotation(body.position + body.up * _tuning.EyeHeight, _look.WorldLook);
         }

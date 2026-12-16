@@ -6,8 +6,9 @@ using WTA.Session;
 namespace WTA.UI
 {
     /// <summary>
-    /// The menu on Esc while aboard: Resume, Controls and Leave. The game goes on behind it; the
-    /// player just stands still. Esc also closes the controls list first, then this.
+    /// The menu on Esc while aboard: Resume, Settings, Controls and Leave. The game goes on
+    /// behind it; the player just stands still. Esc also closes the settings or the controls list
+    /// first, then this.
     /// Lives under the NetworkManager object with the other menus.
     /// New in the slice.
     /// </summary>
@@ -26,6 +27,12 @@ namespace WTA.UI
         private ControlsScreen _controls;
 
         /// <summary>
+        /// Opened by the Settings button.
+        /// </summary>
+        [SerializeField]
+        private SettingsScreen _settings;
+
+        /// <summary>
         /// For the Esc key only.
         /// </summary>
         private WTAInput _input;
@@ -36,6 +43,7 @@ namespace WTA.UI
             _input = new WTAInput();
             _input.Gameplay.Pause.Enable();
             Screen.Q<Button>("resume").clicked += () => SetShown(false);
+            Screen.Q<Button>("settings").clicked += _settings.Open;
             Screen.Q<Button>("controls").clicked += _controls.Open;
             Screen.Q<Button>("leave").clicked += _session.Leave;
         }
@@ -58,6 +66,7 @@ namespace WTA.UI
                 if (!IsShown)
                     return;
                 _controls.Close();
+                _settings.Close();
                 SetShown(false);
                 return;
             }
@@ -65,6 +74,8 @@ namespace WTA.UI
                 return;
             if (_controls.IsShown)
                 _controls.Close();
+            else if (_settings.IsShown)
+                _settings.Close();
             else
                 SetShown(!IsShown);
         }

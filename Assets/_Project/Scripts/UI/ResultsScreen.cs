@@ -8,7 +8,7 @@ namespace WTA.UI
     /// <summary>
     /// The results screen: shown to everyone from the moment someone sells until the next raid is
     /// ready. It shows what was sold and each player's part in it, and anyone can ask for a new
-    /// raid.
+    /// raid or leave to the main menu.
     /// It only reads <see cref="RaidState"/> and calls its request; layout and style are in
     /// Results.uxml and the .uss files next to it.
     /// Sits next to its UIDocument in the raid scene. On a dedicated server it stays hidden.
@@ -38,6 +38,7 @@ namespace WTA.UI
             _crew = Screen.Q("crew");
             _newRaid = Screen.Q<Button>("new-raid");
             _newRaid.clicked += NewRaid_Clicked;
+            Screen.Q<Button>("leave").clicked += Leave_Clicked;
         }
 
         /// <summary>
@@ -60,7 +61,9 @@ namespace WTA.UI
         private void Fill(in RaidResult result)
         {
             TimeSpan time = TimeSpan.FromSeconds(result.Seconds);
-            Screen.Q<Label>("seller").text = $"Sold by {result.SoldBy}";
+            Label seller = Screen.Q<Label>("seller");
+            seller.enableRichText = false;
+            seller.text = result.Crates > 0 ? $"SOLD BY {result.SoldBy.ToUpperInvariant()}" : $"{result.SoldBy.ToUpperInvariant()} CALLED IT OFF WITH NOTHING TO SELL";
             Screen.Q<Label>("crates").text = result.Crates.ToString();
             Screen.Q<Label>("value").text = result.Value.ToString();
             Screen.Q<Label>("time").text = $"{(int)time.TotalMinutes}:{time.Seconds:00}";
@@ -101,6 +104,15 @@ namespace WTA.UI
         {
             _newRaid.SetEnabled(false);
             _raid.RequestNewRaid();
+        }
+
+        /// <summary>
+        /// Leaves to the main menu. The rest of the crew stays. The session isn't in this scene, so
+        /// it is found through the network manager it sits on.
+        /// </summary>
+        private void Leave_Clicked()
+        {
+            _raid.NetworkManager.GetComponent<ClientSession>().Leave();
         }
     }
 }
