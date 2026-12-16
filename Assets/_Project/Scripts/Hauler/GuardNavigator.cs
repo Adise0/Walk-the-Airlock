@@ -1,64 +1,18 @@
 using System;
 using UnityEngine;
-using WTA.Ships;
 
 namespace WTA.Hauler
 {
     /// <summary>
-    /// Finds a guard's way around one ship: straight to the goal if it can walk there, else through
-    /// the ship's <see cref="GuardWaypoint"/> markers by the shortest route. Markers stand on both
-    /// sides of doorways and along the outer edges of the hull, so every leg of a route is a
-    /// straight walk.
-    /// A leg works if nothing of the hull is in between and, outside, if there is hull to stand on
-    /// all along it. That is checked against the real hull, so a closed door blocks the way and an
-    /// open one doesn't, without anyone having to say so, and nobody walks across an open doorway
-    /// on the outside.
+    /// Finds one guard's way around its ship: straight to the goal if it can walk there, else
+    /// through the markers of <see cref="GuardRoutes"/> by the shortest route that the doors allow
+    /// right now.
     /// All points are ship-local, at the height of a guard's middle. Plain C#, one per guard,
     /// server only.
-    /// New in the slice. A NavMesh can't do this: it knows no walking on walls and ceilings.
+    /// New in the slice.
     /// </summary>
     public sealed class GuardNavigator
     {
-        /// <summary>
-        /// Radius of the ball that must fit along a leg, in metres. A little thinner than a guard,
-        /// whose round body slides past edges.
-        /// </summary>
-        private const float PathRadius = 0.3f;
-
-        /// <summary>
-        /// How close to the inside of the ship a point needs no hull next to it, in metres. Guards
-        /// on the outer hull are further away than this.
-        /// </summary>
-        private const float DoorwayMargin = 0.9f;
-
-        /// <summary>
-        /// How near hull must be underneath all along a leg outside, in metres. Guards hold on up
-        /// to 1.4 m.
-        /// </summary>
-        private const float SupportReach = 1.2f;
-
-        /// <summary>
-        /// How deep in the hull's bounds "underneath" points to, in metres: less than the hull is
-        /// thick, so that right at the edge of a doorway it still means the hull next to it.
-        /// </summary>
-        private const float SupportDepth = 0.2f;
-
-        /// <summary>
-        /// Distance between two checks for that, in metres.
-        /// </summary>
-        private const float SupportStep = 0.5f;
-
-        /// <summary>
-        /// How far from the hull someone may float and still be followed underneath, in metres.
-        /// </summary>
-        private const float FloaterReach = 15f;
-
-        /// <summary>
-        /// Markers whose legs are checked again on each request. With about 30 markers, an opened
-        /// door is noticed within two seconds, about as long as it takes to open.
-        /// </summary>
-        private const int RefreshPerRequest = 3;
-
         /// <summary>
         /// Once this close to a marker, the guard finishes the walk to it before looking for a
         /// shorter way, in metres. Halfway over an edge it would otherwise see a way that it can
@@ -72,30 +26,37 @@ namespace WTA.Hauler
         private const float ReachedDistance = 0.4f;
 
         /// <summary>
+        /// How close to a marker a leg from there starts, in metres. More than a guard walks between
+        /// two requests.
+        /// </summary>
+        private const float LegStartDistance = 1.2f;
+
+        /// <summary>
         /// Most requests a guard spends on finishing a walk, in case something is in the way there.
         /// About one and a half seconds.
         /// </summary>
         private const int MaxCommitRequests = 8;
 
         /// <summary>
-        /// The ship.
+        /// Requests without getting closer to a marker after which a guard gives up on it, about four
+        /// seconds. Long enough to wait for an airlock.
         /// </summary>
-        private readonly ShipRoot _ship;
+        private const int StuckRequests = 20;
 
         /// <summary>
-        /// Height of a standing guard's middle above the hull, in metres.
+        /// Requests for which it then looks for a way without that marker, about ten seconds.
         /// </summary>
-        private readonly float _standingHeight;
+        private const int AvoidRequests = 50;
 
         /// <summary>
-        /// The markers.
+        /// How much closer counts as getting closer, in metres.
         /// </summary>
-        private readonly Vector3[] _points;
+        private const float ProgressDistance = 0.3f;
 
         /// <summary>
-        /// Length of the leg between every two markers, or infinity where it doesn't work.
+        /// The ship's ways.
         /// </summary>
-        private readonly float[,] _legs;
+        private readonly GuardRoutes _routes;
 
         /// <summary>
         /// Length of the way from each marker to the goal.
@@ -103,14 +64,14 @@ namespace WTA.Hauler
         private readonly float[] _lengths;
 
         /// <summary>
+        /// The marker after each one on that way, or -1 where the goal comes next.
+        /// </summary>
+        private readonly int[] _after;
+
+        /// <summary>
         /// Markers whose length is final.
         /// </summary>
         private readonly bool[] _done;
-
-        /// <summary>
-        /// The next marker whose legs are checked again.
-        /// </summary>
-        private int _refreshNext;
 
         /// <summary>
         /// The marker the guard is walking to, or -1.
@@ -123,21 +84,45 @@ namespace WTA.Hauler
         private int _commitRequests;
 
         /// <summary>
-        /// Reads the ship's markers and measures the legs between them.
+        /// Requests left for which each marker is avoided.
         /// </summary>
-        public GuardNavigator(ShipRoot ship, float standingHeight)
+        private readonly int[] _avoid;
+
+        /// <summary>
+        /// The marker at the start of the leg it is on.
+        /// </summary>
+        private int _legFrom = -1;
+
+        /// <summary>
+        /// The marker at the end of that leg, or -1 if it isn't on one.
+        /// </summary>
+        private int _legTo = -1;
+
+        /// <summary>
+        /// The last marker it was sent to, or -1.
+        /// </summary>
+        private int _sentTo = -1;
+
+        /// <summary>
+        /// The closest it has come to that marker, in metres.
+        /// </summary>
+        private float _closest;
+
+        /// <summary>
+        /// Requests since it last came closer.
+        /// </summary>
+        private int _waited;
+
+        /// <summary>
+        /// A navigator for one guard.
+        /// </summary>
+        public GuardNavigator(GuardRoutes routes)
         {
-            _ship = ship;
-            _standingHeight = standingHeight;
-            GuardWaypoint[] markers = ship.GetComponentsInChildren<GuardWaypoint>();
-            _points = new Vector3[markers.Length];
-            for (int i = 0; i < markers.Length; i++)
-                _points[i] = ship.transform.InverseTransformPoint(markers[i].transform.position);
-            _legs = new float[markers.Length, markers.Length];
-            _lengths = new float[markers.Length];
-            _done = new bool[markers.Length];
-            for (int i = 0; i < markers.Length; i++)
-                MeasureLegs(i);
+            _routes = routes;
+            _lengths = new float[routes.Count];
+            _after = new int[routes.Count];
+            _done = new bool[routes.Count];
+            _avoid = new int[routes.Count];
         }
 
         /// <summary>
@@ -146,38 +131,108 @@ namespace WTA.Hauler
         /// </summary>
         public bool TryGetNext(Vector3 from, Vector3 goal, out Vector3 next)
         {
+            for (int i = 0; i < _avoid.Length; i++)
+                _avoid[i] = Mathf.Max(0, _avoid[i] - 1);
+            bool found = TryFindNext(from, goal, out next);
+            CheckProgress(from);
+            return found;
+        }
+
+        /// <summary>
+        /// Finds the next point to walk to.
+        /// </summary>
+        private bool TryFindNext(Vector3 from, Vector3 goal, out Vector3 next)
+        {
             next = goal;
-            for (int i = 0; i < RefreshPerRequest && i < _points.Length; i++)
-            {
-                MeasureLegs(_refreshNext);
-                _refreshNext = (_refreshNext + 1) % _points.Length;
-            }
             if (IsFinishing(from))
             {
-                next = _points[_current];
+                next = _routes.GetPoint(_current);
                 return true;
             }
             _current = -1;
             _commitRequests = 0;
-            if (!TryGetStandingPoint(goal, out goal))
+            if (!_routes.TryGetStandingPoint(goal, out goal))
                 return false;
             next = goal;
-            float shortest = LegLength(from, goal);
-            if (shortest < float.PositiveInfinity)
+            if (_routes.GetLength(from, goal) < float.PositiveInfinity)
                 return true;
-            MeasureToGoal(goal);
-            for (int i = 0; i < _points.Length; i++)
+            return TryFindMarker(from, goal, false, ref next) || TryFindMarker(from, goal, true, ref next);
+        }
+
+        /// <summary>
+        /// Finds the marker to walk to next. With <paramref name="inSight"/> the route ends at a
+        /// marker from where the goal can be seen, for goals that can't be walked up to.
+        /// </summary>
+        private bool TryFindMarker(Vector3 from, Vector3 goal, bool inSight, ref Vector3 next)
+        {
+            float shortest = float.PositiveInfinity;
+            MeasureToGoal(goal, inSight);
+            for (int i = 0; i < _lengths.Length; i++)
             {
-                if (_lengths[i] >= shortest)
+                Vector3 point = _routes.GetPoint(i);
+                if (_avoid[i] > 0 || _lengths[i] + Vector3.Distance(from, point) >= shortest)
                     continue;
-                float length = LegLength(from, _points[i]) + _lengths[i];
+                float length = _routes.GetLength(from, point) + _lengths[i];
                 if (length >= shortest)
                     continue;
                 shortest = length;
-                next = _points[i];
+                next = point;
                 _current = i;
             }
-            return shortest < float.PositiveInfinity;
+            if (IsOnLeg(shortest))
+            {
+                _current = _legTo;
+                next = _routes.GetPoint(_legTo);
+                return true;
+            }
+            if (float.IsPositiveInfinity(shortest))
+                return false;
+            if (Vector3.Distance(from, next) < ReachedDistance)
+                GoOn(goal, inSight, ref next);
+            RememberLeg(from);
+            return true;
+        }
+
+        /// <summary>
+        /// True if the guard is on its way from one marker to the next and, a little beside the
+        /// straight line, finds no way but back, although the way on is still the right one.
+        /// </summary>
+        private bool IsOnLeg(float shortest)
+        {
+            if (_legTo < 0 || _avoid[_legTo] > 0 || float.IsPositiveInfinity(_lengths[_legTo]))
+                return false;
+            return float.IsPositiveInfinity(shortest) || _current == _legFrom && _after[_legFrom] == _legTo;
+        }
+
+        /// <summary>
+        /// Notes the leg it is on when it goes from the marker it was sent to, to another.
+        /// </summary>
+        private void RememberLeg(Vector3 from)
+        {
+            if (_current >= 0 && _current == _legTo)
+                return;
+            bool starts = _current >= 0 && _sentTo >= 0 && _current != _sentTo && Vector3.Distance(from, _routes.GetPoint(_sentTo)) < LegStartDistance;
+            _legFrom = _sentTo;
+            _legTo = starts ? _current : -1;
+        }
+
+        /// <summary>
+        /// Sends a guard that is at its marker on to the one after it, or to the goal. That leg is
+        /// known to work from the marker, while from a hand's width beside it, it may not seem to.
+        /// </summary>
+        private void GoOn(Vector3 goal, bool inSight, ref Vector3 next)
+        {
+            int after = _after[_current];
+            if (after >= 0 && _avoid[after] == 0)
+            {
+                _current = after;
+                next = _routes.GetPoint(after);
+            }
+            else if (after < 0 && !inSight)
+            {
+                _current = -1;
+                next = goal;
+            }
         }
 
         /// <summary>
@@ -187,7 +242,7 @@ namespace WTA.Hauler
         {
             if (_current < 0)
                 return false;
-            float distance = Vector3.Distance(from, _points[_current]);
+            float distance = Vector3.Distance(from, _routes.GetPoint(_current));
             if (distance < ReachedDistance || distance > CommitDistance || _commitRequests >= MaxCommitRequests)
                 return false;
             _commitRequests++;
@@ -195,45 +250,39 @@ namespace WTA.Hauler
         }
 
         /// <summary>
-        /// Where a guard would stand to be at a goal: the goal itself inside, the nearest spot on
-        /// the hull outside. False if it is too far out.
+        /// Notices when something, like a crate, keeps the guard from its marker, and has it look for
+        /// another way for a while.
         /// </summary>
-        private bool TryGetStandingPoint(Vector3 goal, out Vector3 standing)
+        private void CheckProgress(Vector3 from)
         {
-            standing = goal;
-            if (_ship.Zones.IsInside(goal, DoorwayMargin))
-                return true;
-            if (!_ship.Zones.TryGetSurface(goal, FloaterReach, Vector3.zero, Vector3.zero, 0f, out Vector3 up, out float distance))
-                return false;
-            standing = goal - up * (distance - _standingHeight);
-            return true;
-        }
-
-        /// <summary>
-        /// Measures the legs from one marker to all others.
-        /// </summary>
-        private void MeasureLegs(int marker)
-        {
-            for (int i = 0; i < _points.Length; i++)
+            float distance = _current < 0 ? 0f : Vector3.Distance(from, _routes.GetPoint(_current));
+            if (_current < 0 || _current != _sentTo || distance < ReachedDistance || distance < _closest - ProgressDistance)
             {
-                float length = LegLength(_points[marker], _points[i]);
-                _legs[marker, i] = length;
-                _legs[i, marker] = length;
+                _sentTo = _current;
+                _closest = distance;
+                _waited = 0;
+                return;
             }
+            if (++_waited < StuckRequests)
+                return;
+            _avoid[_current] = AvoidRequests;
+            _current = -1;
         }
 
         /// <summary>
-        /// Works out the way from every marker to the goal, nearest first (Dijkstra).
+        /// Works out the way from every marker to the goal, or to where it can be seen, nearest first
+        /// (Dijkstra).
         /// </summary>
-        private void MeasureToGoal(Vector3 goal)
+        private void MeasureToGoal(Vector3 goal, bool inSight)
         {
-            for (int i = 0; i < _points.Length; i++)
-                _lengths[i] = LegLength(_points[i], goal);
+            for (int i = 0; i < _lengths.Length; i++)
+                _lengths[i] = inSight ? _routes.GetSightLength(i, goal) : _routes.GetLength(_routes.GetPoint(i), goal);
+            Array.Fill(_after, -1);
             Array.Clear(_done, 0, _done.Length);
-            for (int round = 0; round < _points.Length; round++)
+            for (int round = 0; round < _lengths.Length; round++)
             {
                 int nearest = -1;
-                for (int i = 0; i < _points.Length; i++)
+                for (int i = 0; i < _lengths.Length; i++)
                 {
                     if (!_done[i] && (nearest < 0 || _lengths[i] < _lengths[nearest]))
                         nearest = i;
@@ -241,49 +290,15 @@ namespace WTA.Hauler
                 if (float.IsPositiveInfinity(_lengths[nearest]))
                     return;
                 _done[nearest] = true;
-                for (int i = 0; i < _points.Length; i++)
-                    _lengths[i] = Mathf.Min(_lengths[i], _legs[i, nearest] + _lengths[nearest]);
+                foreach (GuardRoutes.Leg leg in _routes.GetLegs(nearest))
+                {
+                    float length = _lengths[nearest] + leg.Length;
+                    if (length >= _lengths[leg.To] || !_routes.IsOpen(leg))
+                        continue;
+                    _lengths[leg.To] = length;
+                    _after[leg.To] = nearest;
+                }
             }
-        }
-
-        /// <summary>
-        /// Length of the straight walk between two points, or infinity if it doesn't work.
-        /// </summary>
-        private float LegLength(Vector3 from, Vector3 to)
-        {
-            float distance = Vector3.Distance(from, to);
-            if (distance < 0.01f)
-                return distance;
-            return _ship.Zones.HasClearPath(from, to, PathRadius) && IsSupported(from, to, distance) ? distance : float.PositiveInfinity;
-        }
-
-        /// <summary>
-        /// True if a guard has something to stand on all along a leg: the part outside must have
-        /// hull underneath.
-        /// </summary>
-        private bool IsSupported(Vector3 from, Vector3 to, float distance)
-        {
-            int steps = Mathf.CeilToInt(distance / SupportStep);
-            for (int i = 1; i < steps; i++)
-            {
-                Vector3 point = Vector3.Lerp(from, to, i / (float)steps);
-                if (!_ship.Zones.IsInside(point, DoorwayMargin) && !HasHullUnderneath(point))
-                    return false;
-            }
-            return true;
-        }
-
-        /// <summary>
-        /// True if there is hull between a point outside and the ship. Hull off to the side, like
-        /// the frame of an open doorway, doesn't count.
-        /// ASSUMPTION: ships are roughly boxes, so "underneath" is straight toward their bounds.
-        /// </summary>
-        private bool HasHullUnderneath(Vector3 point)
-        {
-            Bounds core = _ship.HullBounds;
-            core.Expand(-2f * SupportDepth);
-            Vector3 down = core.ClosestPoint(point) - point;
-            return _ship.Zones.TryRaycastHull(point, down.normalized, SupportReach, out _, out _);
         }
     }
 }

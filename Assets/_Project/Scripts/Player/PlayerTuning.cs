@@ -89,6 +89,12 @@ namespace WTA.Player
         private float _bootTurnSpeed = 270f;
 
         /// <summary>
+        /// Seconds of walking straight into a wall before magboots climb it.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _bootClimbSeconds = 0.35f;
+
+        /// <summary>
         /// Radius of the body's capsule, in metres.
         /// </summary>
         [Header("Body")]
@@ -168,7 +174,26 @@ namespace WTA.Player
         private float _throwRecoil = 1.5f;
 
         /// <summary>
-        /// Distance from every ship beyond which a player is lost in space, in metres.
+        /// Where a tool is let go, from the body's centre in body axes.
+        /// </summary>
+        [SerializeField]
+        private Vector3 _toolPoint = new(0.2f, 0.4f, 0.75f);
+
+        /// <summary>
+        /// Speed a thrown tool leaves with, in m/s.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _toolThrowSpeed = 10f;
+
+        /// <summary>
+        /// Seconds the right mouse button must be held to throw a crate or tool. Released sooner, it
+        /// stays in hand.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _throwChargeSeconds = 1f;
+
+        /// <summary>
+        /// Distance from every ship's hull beyond which a player is lost in space, in metres.
         /// </summary>
         [Header("Lost in space")]
         [SerializeField, Min(0f)]
@@ -216,6 +241,9 @@ namespace WTA.Player
         /// <inheritdoc cref="_bootTurnSpeed"/>
         public float BootTurnSpeed => _bootTurnSpeed;
 
+        /// <inheritdoc cref="_bootClimbSeconds"/>
+        public float BootClimbSeconds => _bootClimbSeconds;
+
         /// <inheritdoc cref="_capsuleRadius"/>
         public float CapsuleRadius => _capsuleRadius;
 
@@ -251,6 +279,15 @@ namespace WTA.Player
 
         /// <inheritdoc cref="_throwRecoil"/>
         public float ThrowRecoil => _throwRecoil;
+
+        /// <inheritdoc cref="_toolPoint"/>
+        public Vector3 ToolPoint => _toolPoint;
+
+        /// <inheritdoc cref="_toolThrowSpeed"/>
+        public float ToolThrowSpeed => _toolThrowSpeed;
+
+        /// <inheritdoc cref="_throwChargeSeconds"/>
+        public float ThrowChargeSeconds => _throwChargeSeconds;
 
         /// <inheritdoc cref="_lostDistance"/>
         public float LostDistance => _lostDistance;

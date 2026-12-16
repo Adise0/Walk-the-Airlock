@@ -20,24 +20,24 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientSkyColor: {r: 0.24, g: 0.265, b: 0.32, a: 1}
+  m_AmbientEquatorColor: {r: 0.2, g: 0.22, b: 0.275, a: 1}
+  m_AmbientGroundColor: {r: 0.13, g: 0.13, b: 0.145, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 7dda0c901a2ec954f83498f95e0f8b81, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
   m_HaloTexture: {fileID: 0}
   m_SpotCookie: {fileID: 10001, guid: 0000000000000000e000000000000000, type: 0}
-  m_DefaultReflectionMode: 0
+  m_DefaultReflectionMode: 1
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
   m_ReflectionIntensity: 1
-  m_CustomReflection: {fileID: 0}
-  m_Sun: {fileID: 0}
+  m_CustomReflection: {fileID: 8900000, guid: 40e84c5a22f48e74fac894e4a292bbbb, type: 2}
+  m_Sun: {fileID: 410087040}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -240,7 +240,7 @@ MonoBehaviour:
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
-  m_Dithering: 0
+  m_Dithering: 1
   m_ClearDepth: 1
   m_AllowXRRendering: 1
   m_AllowHDROutput: 1
@@ -301,7 +301,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 2
+  m_Intensity: 2.6
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -344,7 +344,7 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 5000
+  m_ColorTemperature: 5600
   m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
@@ -363,7 +363,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.40821788, y: -0.23456968, z: 0.10938163, w: 0.8754261}
+  m_LocalRotation: {x: -0.163681, y: 0.818978, z: -0.28497463, w: -0.4703967}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -471,27 +471,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5d5149d02852bd48a3c29aa78ada512, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WTA.Ships.ShipRoot
---- !u!23 &420257098 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 8133765054636263198, guid: 0ba5fcb8be7c50645a8f7054f697243a, type: 3}
-  m_PrefabInstance: {fileID: 420257096}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &420257099 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 400370561907572031, guid: 0ba5fcb8be7c50645a8f7054f697243a, type: 3}
-  m_PrefabInstance: {fileID: 420257096}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &420257100 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8859617782769582044, guid: 0ba5fcb8be7c50645a8f7054f697243a, type: 3}
-  m_PrefabInstance: {fileID: 420257096}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8ece4dbc9b7d3e14aaa28e280f6601cb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WTA.Ships.ShipDoor
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -525,7 +504,7 @@ MonoBehaviour:
   priority: 0
   blendDistance: 0
   weight: 1
-  sharedProfile: {fileID: 11400000, guid: 10fc4df2da32a41aaa32d77bc913491c, type: 2}
+  sharedProfile: {fileID: 11400000, guid: b68688fa1de2a5641a322e3b506662d4, type: 2}
 --- !u!4 &832575519
 Transform:
   m_ObjectHideFlags: 0
@@ -570,7 +549,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1577306c9d3061b4e956735cb2017f51, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WTA.DebugTools.DebugOverlay
-  _visible: 1
+  _visible: 0
 --- !u!4 &959376441
 Transform:
   m_ObjectHideFlags: 0
@@ -618,6 +597,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WTA.UI.Hud
   _tuning: {fileID: 11400000, guid: c88b60f494eac654ea867efb33d76585, type: 2}
   _feed: {fileID: 1817029915}
+  _raid: {fileID: 1817029911}
 --- !u!114 &1027744376
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -808,7 +788,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1596003057
+--- !u!1 &1542352825
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -816,103 +796,59 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1596003060}
-  - component: {fileID: 1596003059}
-  - component: {fileID: 1596003058}
+  - component: {fileID: 1542352828}
+  - component: {fileID: 1542352827}
+  - component: {fileID: 1542352826}
   m_Layer: 0
-  m_Name: HaulerHackPanel
+  m_Name: MapScreen
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1596003058
+--- !u!114 &1542352826
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1596003057}
+  m_GameObject: {fileID: 1542352825}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bedc71b1ec7664f429086d0dd92771f9, type: 3}
+  m_Script: {fileID: 11500000, guid: dbf7fdc5b24b4e44ca6f61dbc59e5de4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WTA.Session.HackPanel
-  _componentIndexCache: 255
-  _addedNetworkObject: {fileID: 1596003059}
-  _networkObjectCache: {fileID: 0}
-  _ship: {fileID: 420257097}
-  _door: {fileID: 420257100}
-  _usePoint: {fileID: 420257099}
-  _light: {fileID: 420257098}
-  _hackedMaterial: {fileID: 2100000, guid: ed8b19c627b31ba41a5395c788d9d70f, type: 2}
-  _range: 2
-  _hackSeconds: 4
-  _openDelay: 0.5
---- !u!114 &1596003059
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.UI.MapScreen
+  _gravity: {fileID: 1817029919}
+--- !u!114 &1542352827
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1596003057}
+  m_GameObject: {fileID: 1542352825}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: 
-  m_EditorClassIdentifier: FishNet.Runtime::FishNet.Object.NetworkObject
-  _localLevelOfDetailCalculationType: 0
-  _useLevelOfDetail: 0
-  _useRootLevelOfDetail: 1
-  NetworkObserver: {fileID: 0}
-  _enablePrediction: 0
-  _predictionType: 0
-  _localReconcileCorrectionType: 2
-  _graphicalObject: {fileID: 0}
-  _detachGraphicalObject: 0
-  _enableStateForwarding: 1
-  _networkTransform: {fileID: 0}
-  _ownerInterpolation: 1
-  _ownerSmoothedProperties: 255
-  _adaptiveInterpolation: 3
-  _spectatorSmoothedProperties: 255
-  _spectatorInterpolation: 2
-  _enableTeleport: 0
-  _teleportThreshold: 1
-  <PrefabId>k__BackingField: 65535
-  <SpawnableCollectionId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 0
-  SceneId: 3988553103
-  SerializedTransformProperties:
-    Position: {x: 0, y: 0, z: 0}
-    Rotation: {x: 0, y: 0, z: 0, w: 0}
-    Scale: {x: 0, y: 0, z: 0}
-    IsValid: 0
-  <IsNested>k__BackingField: 0
-  WasActiveDuringEdit: 1
-  WasActiveDuringEdit_Set1: 1
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
-  InitializedParentNetworkBehaviour: {fileID: 0}
-  InitializedNestedNetworkObjects: []
-  RuntimeParentNetworkBehaviour: {fileID: 0}
-  RuntimeChildNetworkBehaviours: []
-  _isNetworked: 1
-  _isSpawnable: 1
-  _isGlobal: 0
-  _initializeOrder: 0
-  _preventDespawnOnDisconnect: 0
-  _defaultDespawnType: 0
-  _initializedTimestamp: 0
---- !u!4 &1596003060
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 91175de2d780f9444ad27191ba543bb6, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: bf42f0973a589774485d87270ab0fc33, type: 3}
+  m_SortingOrder: 5
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &1542352828
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1596003057}
+  m_GameObject: {fileID: 1542352825}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -956,6 +892,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _ship: {fileID: 420257097}
   _guardPrefab: {fileID: 7973864777242422781, guid: 6ae19f81b610b244c804d2a6770b1ef4, type: 3}
+  _config: {fileID: 11400000, guid: 5043b766748a56c4ebcbe3becce5bc23, type: 2}
 --- !u!114 &1751498563
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1041,6 +978,10 @@ GameObject:
   - component: {fileID: 1817029911}
   - component: {fileID: 1817029914}
   - component: {fileID: 1817029915}
+  - component: {fileID: 1817029917}
+  - component: {fileID: 1817029916}
+  - component: {fileID: 1817029918}
+  - component: {fileID: 1817029919}
   m_Layer: 0
   m_Name: RaidState
   m_TagString: Untagged
@@ -1066,8 +1007,11 @@ MonoBehaviour:
   _path: {fileID: 1478863967}
   _crates: {fileID: 1120513403}
   _guards: {fileID: 1751498562}
-  _hackPanels:
-  - {fileID: 1596003058}
+  _doors:
+  - {fileID: 1817029917}
+  - {fileID: 1817029916}
+  _tools: {fileID: 1817029918}
+  _gravity: {fileID: 1817029919}
 --- !u!114 &1817029912
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1156,8 +1100,9 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1817029912}
   _networkObjectCache: {fileID: 0}
   _ship: {fileID: 1993887875}
-  _usePoint: {x: 0, y: 1.05, z: 12.65}
-  _range: 2
+  _aimPoint: {fileID: 1993887876}
+  _range: 2.5
+  _noticeRange: 5
   _holdSeconds: 1
   _sellSeconds: 3
 --- !u!114 &1817029915
@@ -1175,6 +1120,73 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 1817029912}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &1817029916
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1817029909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f62f86e7f559b084b8179dd2e3a1ac9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Session.ShipDoors
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1817029912}
+  _networkObjectCache: {fileID: 0}
+  _ship: {fileID: 420257097}
+--- !u!114 &1817029917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1817029909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f62f86e7f559b084b8179dd2e3a1ac9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Session.ShipDoors
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1817029912}
+  _networkObjectCache: {fileID: 0}
+  _ship: {fileID: 1993887875}
+--- !u!114 &1817029918
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1817029909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9958ac798a2702d488de4afa2af6f154, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Session.ToolSupply
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1817029912}
+  _networkObjectCache: {fileID: 0}
+  _ship: {fileID: 1993887875}
+  _prefabs:
+  - {fileID: 8768934627214192605, guid: 29b8464d20dfeb942917a9955d9799a7, type: 3}
+  - {fileID: 4706928398240170825, guid: de97dcce936e7e34e8c896b8100d572a, type: 3}
+--- !u!114 &1817029919
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1817029909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4b5237258aabde48af35f64d06aec63, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Session.ShipGravity
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1817029912}
+  _networkObjectCache: {fileID: 0}
+  _ship: {fileID: 1993887875}
 --- !u!1001 &1993887874
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1189,7 +1201,7 @@ PrefabInstance:
       objectReference: {fileID: 1478863967}
     - target: {fileID: 3441614925318355024, guid: 87476ece1bac8e248908ec3ed0db1095, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 36
+      value: 34
       objectReference: {fileID: 0}
     - target: {fileID: 3441614925318355024, guid: 87476ece1bac8e248908ec3ed0db1095, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1197,7 +1209,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3441614925318355024, guid: 87476ece1bac8e248908ec3ed0db1095, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: -13
       objectReference: {fileID: 0}
     - target: {fileID: 3441614925318355024, guid: 87476ece1bac8e248908ec3ed0db1095, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1247,6 +1259,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5d5149d02852bd48a3c29aa78ada512, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WTA.Ships.ShipRoot
+--- !u!4 &1993887876 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7273406321711246238, guid: 87476ece1bac8e248908ec3ed0db1095, type: 3}
+  m_PrefabInstance: {fileID: 1993887874}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1999124243
 GameObject:
   m_ObjectHideFlags: 0
@@ -1330,6 +1347,6 @@ SceneRoots:
   - {fileID: 330585546}
   - {fileID: 1120513405}
   - {fileID: 1751498564}
-  - {fileID: 1596003060}
   - {fileID: 1999124246}
   - {fileID: 1027744377}
+  - {fileID: 1542352828}

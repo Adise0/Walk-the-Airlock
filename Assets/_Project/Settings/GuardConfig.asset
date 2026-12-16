@@ -23,6 +23,7 @@ MonoBehaviour:
   _driftSpeed: 2.5
   _driftAcceleration: 6
   _sightRange: 20
+  _hearRange: 20
   _loseRange: 40
   _forgetSeconds: 8
   _stopDistance: 12

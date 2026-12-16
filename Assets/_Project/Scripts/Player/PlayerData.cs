@@ -69,14 +69,20 @@ namespace WTA.Player
         public int InteractTarget;
 
         /// <summary>
-        /// G was pressed since the last tick: let go of the crate.
+        /// G was pressed since the last tick: let go of the crate, or of the tool in hand.
         /// </summary>
         public bool DropPressed;
 
         /// <summary>
-        /// The left mouse button was pressed since the last tick: throw the crate.
+        /// The right mouse button is held: ready the crate or tool in hand for a throw.
         /// </summary>
-        public bool ThrowPressed;
+        public bool ThrowHeld;
+
+        /// <summary>
+        /// The right mouse button was released since the last tick: throw what is in hand if it was
+        /// held long enough.
+        /// </summary>
+        public bool ThrowReleased;
 
         /// <summary>
         /// The left mouse button is held, or was pressed since the last tick: fire the rifle.
@@ -148,14 +154,9 @@ namespace WTA.Player
         public bool BootsOn;
 
         /// <summary>
-        /// Magboots are locked onto a surface (they hold over a longer distance than they lock).
+        /// What the magboots hold on to.
         /// </summary>
-        public bool Attached;
-
-        /// <summary>
-        /// Which way the surface the magboots hold faces, in the frame. Zero if none.
-        /// </summary>
-        public Vector3 SurfaceUp;
+        public BootsGrip Grip;
 
         /// <summary>
         /// Health left, and the wait until it refills.
@@ -189,6 +190,16 @@ namespace WTA.Player
         public int HeldId;
 
         /// <summary>
+        /// The tools the player has.
+        /// </summary>
+        public ToolBelt Tools;
+
+        /// <summary>
+        /// Ticks the throw of the crate or tool in hand has been readied.
+        /// </summary>
+        public int ChargeTicks;
+
+        /// <summary>
         /// The hotbar slot in use.
         /// </summary>
         public HotbarSlot Slot;
@@ -214,7 +225,8 @@ namespace WTA.Player
     }
 
     /// <summary>
-    /// What the player can have in hand, in hotbar order. The same for everyone in the slice.
+    /// What the player can have in hand, in hotbar order. Everyone has the rifle; a tool's slot is
+    /// empty until they get one (<see cref="ToolBelt"/>).
     /// </summary>
     public enum HotbarSlot : byte
     {
@@ -227,6 +239,16 @@ namespace WTA.Player
         /// The rifle.
         /// </summary>
         Rifle,
+
+        /// <summary>
+        /// The wrench.
+        /// </summary>
+        Wrench,
+
+        /// <summary>
+        /// The hack kit.
+        /// </summary>
+        HackKit,
 
         /// <summary>
         /// Number of slots.

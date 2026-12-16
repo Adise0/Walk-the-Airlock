@@ -21,6 +21,11 @@ namespace WTA.Core
         public static bool IsOpen => _open.Count > 0;
 
         /// <summary>
+        /// True while a screen is open that Esc closes, so the pause menu leaves that press alone.
+        /// </summary>
+        public static bool IsEscapeTaken { get; set; }
+
+        /// <summary>
         /// Marks a menu as open or closed. Saying the same twice does nothing.
         /// </summary>
         public static void Set(object menu, bool open)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using UnityEngine;
 using WTA.Ships;
 
@@ -26,12 +27,37 @@ namespace WTA.Loot
         private Crate _cratePrefab;
 
         /// <summary>
+        /// Someone has picked up a crate since they were last put out.
+        /// </summary>
+        private readonly SyncVar<bool> _isAnyTaken = new();
+
+        /// <inheritdoc cref="_isAnyTaken"/>
+        public bool IsAnyTaken => _isAnyTaken.Value;
+
+        /// <summary>
         /// Spawns the crates. Each is told its starting place before it goes onto the network.
         /// Markers are read relative to the ship, so it doesn't matter where the ship is by now.
         /// </summary>
         public override void OnStartServer()
         {
             SpawnAll();
+            Crate.TakenServer += Crate_TakenServer;
+        }
+
+        /// <summary>
+        /// Stops listening.
+        /// </summary>
+        public override void OnStopServer()
+        {
+            Crate.TakenServer -= Crate_TakenServer;
+        }
+
+        /// <summary>
+        /// Remembers that the first crate is taken.
+        /// </summary>
+        private void Crate_TakenServer()
+        {
+            _isAnyTaken.Value = true;
         }
 
         /// <summary>
@@ -42,6 +68,7 @@ namespace WTA.Loot
         {
             foreach (Crate crate in new List<Crate>(Crate.All))
                 crate.Despawn();
+            _isAnyTaken.Value = false;
             SpawnAll();
         }
 

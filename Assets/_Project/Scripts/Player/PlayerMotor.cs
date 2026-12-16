@@ -26,30 +26,32 @@ namespace WTA.Player
         private const float WallClimbGap = 0.15f;
 
         /// <summary>
+        /// Cosine of the angle within which walking toward a wall counts as walking straight into
+        /// it: about 25°, so brushing along one never climbs it.
+        /// </summary>
+        private const float ClimbCosine = 0.9f;
+
+        /// <summary>
         /// Runs one tick of movement and returns the mode used. <paramref name="tick"/> is the
         /// tick whose ship poses apply (the previous one, as the body still holds its result).
-        /// <paramref name="attached"/> is whether the boots held last tick, and
-        /// <paramref name="surfaceUp"/> which way the surface they held faces (zero if none); both
-        /// are updated.
+        /// <paramref name="grip"/> is what the boots remember from last tick, and is updated.
         /// </summary>
-        public static MoveMode Step(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, ref bool attached, ref Vector3 surfaceUp, long tick, float delta)
+        public static MoveMode Step(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, ref BootsGrip grip, long tick, float delta)
         {
-            Vector3 standingOn = attached ? surfaceUp : Vector3.zero;
-            surfaceUp = Vector3.zero;
-            MotorContext context = BuildContext(body, look, input, tuning, bootsOn, carrying, standingOn, tick, delta);
+            MotorContext context = BuildContext(body, look, input, tuning, bootsOn, carrying, ref grip, tick, delta);
             if (context.Gravity != Vector3.zero)
             {
-                attached = false;
+                grip = new BootsGrip { SurfaceUp = -context.Gravity.normalized };
                 WalkMode.Step(context);
                 return MoveMode.Walk;
             }
-            if (CanBootsHold(context, attached))
+            if (CanBootsHold(context, grip.Attached))
             {
-                attached = BootsMode.Step(context);
-                surfaceUp = context.SurfaceUp;
+                grip.Attached = BootsMode.Step(context);
+                grip.SurfaceUp = grip.Attached ? context.SurfaceUp : Vector3.zero;
                 return MoveMode.Boots;
             }
-            attached = false;
+            grip = default;
             FloatMode.Step(context);
             return MoveMode.Float;
         }
@@ -74,16 +76,17 @@ namespace WTA.Player
 
         /// <summary>
         /// Gathers what the modes need. In a ship: gravity, the ship's felt motion and, when the
-        /// boots could hold, the nearby hull. In the world there is none of that.
+        /// boots could hold, the nearby hull. In the world there is none of that. It also counts in
+        /// the grip how long the player has been walking into a wall, which decides when they climb.
         /// </summary>
-        private static MotorContext BuildContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, Vector3 standingOn, long tick, float delta)
+        private static MotorContext BuildContext(FrameBody body, Quaternion look, PlayerInput input, PlayerTuning tuning, bool bootsOn, bool carrying, ref BootsGrip grip, long tick, float delta)
         {
             ShipRoot ship = body.Ship;
             if (ship == null || !ship.Pose.IsReady)
                 return new MotorContext(body, look, input, tuning, ship, Vector3.zero, Vector3.zero, false, Vector3.up, 0f, carrying, delta);
 
             Vector3 local = body.Position;
-            Vector3 gravity = ship.Zones.GetGravity(local);
+            Vector3 gravity = ship.Zones.GetGravity(local, tick);
             Vector3 fictitious = ship.GetFeltAcceleration(tick, local, body.Velocity);
 
             bool hasSurface = false;
@@ -92,8 +95,19 @@ namespace WTA.Player
             if (bootsOn && gravity == Vector3.zero)
             {
                 float reach = tuning.CapsuleHeight * 0.5f + tuning.BootKeep;
-                Vector3 push = PushDirection(body, look, input);
-                hasSurface = ship.Zones.TryGetSurface(local, reach, standingOn, push, tuning.CapsuleRadius + WallClimbGap, out surfaceUp, out surfaceDistance);
+                SurfaceQuery query = new()
+                {
+                    Point = local,
+                    Reach = reach,
+                    Standing = body.Rotation * Vector3.up * (tuning.CapsuleHeight * 0.5f - tuning.CapsuleRadius),
+                    CurrentUp = grip.SurfaceUp,
+                    Push = PushDirection(body, look, input),
+                    PushReach = tuning.CapsuleRadius + WallClimbGap,
+                    PushCosine = ClimbCosine,
+                    MayClimb = grip.Attached && grip.ClimbTicks * delta >= tuning.BootClimbSeconds,
+                };
+                hasSurface = ship.Zones.TryGetSurface(query, out surfaceUp, out surfaceDistance, out bool pushesWall);
+                grip.ClimbTicks = pushesWall && !query.MayClimb ? grip.ClimbTicks + 1 : 0;
             }
             return new MotorContext(body, look, input, tuning, ship, gravity, fictitious, hasSurface, surfaceUp, surfaceDistance, carrying, delta);
         }

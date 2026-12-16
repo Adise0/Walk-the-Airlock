@@ -43,9 +43,15 @@ namespace WTA.Player
         private bool _dropPressed;
 
         /// <summary>
-        /// Throw was pressed since the last tick.
+        /// A throw is being readied: the button went down with the cursor locked and no
+        /// menu open, and is still down.
         /// </summary>
-        private bool _throwPressed;
+        private bool _throwHeld;
+
+        /// <summary>
+        /// The button was released since the last tick.
+        /// </summary>
+        private bool _throwReleased;
 
         /// <summary>
         /// Fire was pressed since the last tick.
@@ -124,7 +130,7 @@ namespace WTA.Player
 
         /// <summary>
         /// Latches presses, frees the cursor while a menu is open and locks it again afterwards. A
-        /// click only throws or fires if the cursor was already locked.
+        /// click only fires if the cursor was already locked.
         /// </summary>
         private void Update()
         {
@@ -134,6 +140,7 @@ namespace WTA.Player
                 _lockPending = !_menuWasOpen;
                 if (_menuWasOpen)
                     SetCursorLocked(false);
+                _throwHeld = false;
                 ClearPresses();
             }
             if (_menuWasOpen)
@@ -151,13 +158,26 @@ namespace WTA.Player
                 _interactPressed = true;
             if (_input.Gameplay.Drop.WasPressedThisFrame())
                 _dropPressed = true;
-            if (_input.Gameplay.Throw.WasPressedThisFrame() && Cursor.lockState == CursorLockMode.Locked)
-                _throwPressed = true;
             if (_input.Gameplay.Fire.WasPressedThisFrame() && Cursor.lockState == CursorLockMode.Locked)
                 _firePressed = true;
+            LatchThrow();
             LatchSlot();
             if (Cursor.lockState != CursorLockMode.Locked && WasClicked())
                 SetCursorLocked(true);
+        }
+
+        /// <summary>
+        /// Follows the button that readies a throw. Opening a menu meanwhile calls the throw off,
+        /// because the release is then never reported.
+        /// </summary>
+        private void LatchThrow()
+        {
+            if (_input.Gameplay.Throw.WasPressedThisFrame() && Cursor.lockState == CursorLockMode.Locked)
+                _throwHeld = true;
+            if (!_throwHeld || _input.Gameplay.Throw.IsPressed())
+                return;
+            _throwHeld = false;
+            _throwReleased = true;
         }
 
         /// <summary>
@@ -169,6 +189,10 @@ namespace WTA.Player
                 _slotKey = 1;
             if (_input.Gameplay.Slot2.WasPressedThisFrame())
                 _slotKey = 2;
+            if (_input.Gameplay.Slot3.WasPressedThisFrame())
+                _slotKey = 3;
+            if (_input.Gameplay.Slot4.WasPressedThisFrame())
+                _slotKey = 4;
             float scroll = _input.Gameplay.SlotScroll.ReadValue<float>();
             if (scroll != 0f && Cursor.lockState == CursorLockMode.Locked)
                 _slotStep = (sbyte)(scroll < 0f ? 1 : -1);
@@ -189,7 +213,7 @@ namespace WTA.Player
 
         /// <summary>
         /// True if the left mouse button went down this frame. Read from the mouse itself, since
-        /// the Gameplay map only has that button as Throw.
+        /// the Gameplay map only has that button as Fire.
         /// </summary>
         private static bool WasClicked()
         {
@@ -219,7 +243,8 @@ namespace WTA.Player
                 InteractHeld = _input.Gameplay.Interact.IsPressed(),
                 InteractTarget = interactTarget,
                 DropPressed = _dropPressed,
-                ThrowPressed = _throwPressed,
+                ThrowHeld = _throwHeld,
+                ThrowReleased = _throwReleased,
                 Fire = IsFiring(),
                 SlotKey = _slotKey,
                 SlotStep = _slotStep,
@@ -237,7 +262,7 @@ namespace WTA.Player
             _bootsPressed = false;
             _interactPressed = false;
             _dropPressed = false;
-            _throwPressed = false;
+            _throwReleased = false;
             _firePressed = false;
             _slotKey = 0;
             _slotStep = 0;

@@ -17,7 +17,7 @@ namespace WTA.Ships
     ///   ship's path each tick, so spacewalkers outside get pushed by the hull instead of passing
     ///   through it.
     /// The visible hull's own colliders are switched off, so it only draws. A map from each source
-    /// collider to its two copies lets <see cref="OffsetSource"/> move a part in both (a door leaf), and
+    /// collider to its two copies lets <see cref="MoveSource"/> move a part in both (a door leaf), and
     /// <see cref="SetSourceEnabled"/> switch one off in both.
     /// Each tick: before the main physics step it raises <see cref="BeforeStep"/> and sweeps the
     /// world copy; after the step it steps the proxy scene by the same delta. FishNet steps the
@@ -50,6 +50,11 @@ namespace WTA.Ships
             public readonly Vector3 BuiltPosition;
 
             /// <summary>
+            /// How both copies were turned when built, in ship-local space.
+            /// </summary>
+            public readonly Quaternion BuiltRotation;
+
+            /// <summary>
             /// Pairs the two copies and notes where they are.
             /// </summary>
             public ColliderCopies(Collider proxy, Collider world)
@@ -57,6 +62,7 @@ namespace WTA.Ships
                 Proxy = proxy;
                 World = world;
                 BuiltPosition = proxy.transform.localPosition;
+                BuiltRotation = proxy.transform.localRotation;
             }
         }
 
@@ -76,6 +82,21 @@ namespace WTA.Ships
         /// Every collider of the proxy hull copy, to tell hull from bodies in proxy queries.
         /// </summary>
         private readonly HashSet<Collider> _proxyHull = new();
+
+        /// <summary>
+        /// Those of them that magboots don't hold on (<see cref="NoBootGrip"/>).
+        /// </summary>
+        private readonly HashSet<Collider> _noGrip = new();
+
+        /// <summary>
+        /// Those of them that belong to a door, so they move.
+        /// </summary>
+        private readonly HashSet<Collider> _moving = new();
+
+        /// <summary>
+        /// Filled by overlap queries.
+        /// </summary>
+        private readonly Collider[] _overlaps = new Collider[64];
 
         /// <summary>
         /// The ship this proxy belongs to.
@@ -163,16 +184,43 @@ namespace WTA.Ships
         }
 
         /// <summary>
-        /// Moves one source collider's two copies to this far from where the ship was built with
-        /// them, in ship axes. Called before a step (from <see cref="BeforeStep"/>), which picks
-        /// the move up.
+        /// Moves one source collider's two copies away from where the ship was built with them:
+        /// turned around a pivot, then shifted, all in ship space. Called before a step (from
+        /// <see cref="BeforeStep"/>), which picks the move up.
         /// </summary>
-        public void OffsetSource(Collider source, Vector3 shipOffset)
+        public void MoveSource(Collider source, Vector3 shipPivot, Vector3 shipOffset, Quaternion shipTurn)
         {
             if (!_copies.TryGetValue(source, out ColliderCopies copies))
                 return;
-            copies.Proxy.transform.localPosition = copies.BuiltPosition + shipOffset;
-            copies.World.transform.localPosition = copies.BuiltPosition + shipOffset;
+            Vector3 position = shipPivot + shipOffset + shipTurn * (copies.BuiltPosition - shipPivot);
+            Quaternion rotation = shipTurn * copies.BuiltRotation;
+            copies.Proxy.transform.SetLocalPositionAndRotation(position, rotation);
+            copies.World.transform.SetLocalPositionAndRotation(position, rotation);
+        }
+
+        /// <summary>
+        /// True if a body (player, guard or crate) is in a ship-local box, aboard or outside. For
+        /// those outside, the ship is where it is at <paramref name="tick"/>.
+        /// </summary>
+        public bool HasBodyIn(Vector3 shipCentre, Vector3 halfExtents, Quaternion shipRotation, long tick)
+        {
+            int count = _physicsScene.OverlapBox(ToProxy(shipCentre), halfExtents, _overlaps, ToProxy(shipRotation), Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (!_proxyHull.Contains(_overlaps[i]))
+                    return true;
+            }
+            if (!_ship.Pose.IsReady)
+                return false;
+            FrameMath.ToWorld(_ship.ShipId, tick, ref shipCentre, ref shipRotation);
+            count = Physics.defaultPhysicsScene.OverlapBox(shipCentre, halfExtents, _overlaps, shipRotation, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Rigidbody body = _overlaps[i].attachedRigidbody;
+                if (body != null && body != _worldBody)
+                    return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -181,6 +229,23 @@ namespace WTA.Ships
         public bool IsHullCollider(Collider collider)
         {
             return _proxyHull.Contains(collider);
+        }
+
+        /// <summary>
+        /// True if magboots hold on a collider: it is hull, and not marked with
+        /// <see cref="NoBootGrip"/>.
+        /// </summary>
+        public bool HasBootGrip(Collider collider)
+        {
+            return _proxyHull.Contains(collider) && !_noGrip.Contains(collider);
+        }
+
+        /// <summary>
+        /// True if a collider of the proxy hull belongs to a door, so nothing should be fixed to it.
+        /// </summary>
+        public bool IsMoving(Collider collider)
+        {
+            return _moving.Contains(collider);
         }
 
         /// <summary>
@@ -241,6 +306,10 @@ namespace WTA.Ships
                     continue;
                 _copies[source] = new ColliderCopies(proxy, world);
                 _proxyHull.Add(proxy);
+                if (source.GetComponentInParent<NoBootGrip>(true) != null)
+                    _noGrip.Add(proxy);
+                if (source.GetComponentInParent<ShipDoor>(true) != null)
+                    _moving.Add(proxy);
                 source.enabled = false;
             }
         }

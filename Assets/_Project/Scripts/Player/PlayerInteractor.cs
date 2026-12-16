@@ -6,8 +6,8 @@ namespace WTA.Player
 {
     /// <summary>
     /// The interaction step of the player's tick: checks the target that came with the input, runs
-    /// tap and hold, and on the server does the effect. Using a carryable puts it in the player's
-    /// hands right here, so the owner has it at once. Hold progress lives in the player's
+    /// tap and hold, and on the server does the effect. It reports what was used, so PlayerSim can put
+    /// something picked up in the player's hands at once. Hold progress lives in the player's
     /// predicted state, so the owner sees it at once and corrections carry it along.
     /// Plain and static; called by PlayerSim on every peer that runs the tick.
     /// </summary>
@@ -27,28 +27,26 @@ namespace WTA.Player
 
         /// <summary>
         /// Runs one tick. <paramref name="holdTarget"/> and <paramref name="holdTicks"/> are the
-        /// hold in progress and are updated; <paramref name="heldId"/> is set if something was picked
-        /// up. Tapped interactables are used on the press; held ones
+        /// hold in progress and are updated. Returns what was used this tick, or null. Tapped interactables are used on the press; held ones
         /// after F has been held on the same valid target long enough. Ship poses at <paramref name="tick"/> apply
         /// when the user and the target are in different frames.
         /// </summary>
-        public static void Step(IInteractor user, in InteractContext context, in PlayerInput input, ref int holdTarget, ref int holdTicks, ref int heldId, long tick, float delta, bool isServer)
+        public static IInteractable Step(IInteractor user, in InteractContext context, in PlayerInput input, ref int holdTarget, ref int holdTicks, long tick, float delta, bool isServer)
         {
             bool wants = input.InteractPressed || input.InteractHeld;
             if (!wants || !TryGetUsable(context, input.InteractTarget, tick, out IInteractable target))
             {
                 BreakHold(input, ref holdTarget, ref holdTicks);
-                return;
+                return null;
             }
 
             if (target.HoldSeconds <= 0f && !input.InteractPressed)
-                return;
+                return null;
             if (!StepHold(input, input.InteractTarget, target.HoldSeconds, ref holdTarget, ref holdTicks, delta))
-                return;
-            if (target is ICarryable)
-                heldId = target.InteractableId;
+                return null;
             if (isServer)
                 target.OnUseServer(user);
+            return target;
         }
 
         /// <summary>

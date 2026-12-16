@@ -81,6 +81,12 @@ namespace WTA.Hauler
         private float _sightRange = 20f;
 
         /// <summary>
+        /// Furthest a guard hears a player open a door, in metres. Walls don't matter.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _hearRange = 20f;
+
+        /// <summary>
         /// Distance at which a guard gives up on someone, in metres.
         /// </summary>
         [SerializeField, Min(0f)]
@@ -188,6 +194,9 @@ namespace WTA.Hauler
 
         /// <inheritdoc cref="_sightRange"/>
         public float SightRange => _sightRange;
+
+        /// <inheritdoc cref="_hearRange"/>
+        public float HearRange => _hearRange;
 
         /// <inheritdoc cref="_loseRange"/>
         public float LoseRange => _loseRange;

@@ -54,8 +54,8 @@ namespace WTA.Ships
         }
 
         /// <summary>
-        /// Finds the ship whose origin is closest to a world point at a tick, and how far away it
-        /// is in metres. False if no ship is ready.
+        /// Finds the ship whose hull is closest to a world point at a tick, and how far away it is
+        /// in metres, measured to the box around the hull. False if no ship is ready.
         /// </summary>
         public static bool TryGetNearest(Vector3 worldPoint, double tick, out ShipRoot nearest, out float distance)
         {
@@ -65,8 +65,9 @@ namespace WTA.Ships
             {
                 if (!ship.Pose.IsReady)
                     continue;
-                ship.Pose.GetPose(tick, out Vector3 shipPosition, out _);
-                float shipDistance = Vector3.Distance(worldPoint, shipPosition);
+                ship.Pose.GetPose(tick, out Vector3 shipPosition, out Quaternion shipRotation);
+                Vector3 local = Quaternion.Inverse(shipRotation) * (worldPoint - shipPosition);
+                float shipDistance = Mathf.Sqrt(ship.HullBounds.SqrDistance(local));
                 if (shipDistance >= distance)
                     continue;
                 nearest = ship;

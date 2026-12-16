@@ -176,15 +176,6 @@ namespace WTA.Player
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""Throw"",
-                    ""type"": ""Button"",
-                    ""id"": ""dcf19686-7f29-4b84-9e78-126cdab66dfa"",
-                    ""expectedControlType"": ""Button"",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
-                },
-                {
                     ""name"": ""Fire"",
                     ""type"": ""Button"",
                     ""id"": ""a840b39a-0caf-4114-8dfd-22f6dfc2cba2"",
@@ -206,6 +197,33 @@ namespace WTA.Player
                     ""name"": ""Slot2"",
                     ""type"": ""Button"",
                     ""id"": ""8c8010ba-5cb8-4d9c-bf2d-d4656f5968d5"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Slot3"",
+                    ""type"": ""Button"",
+                    ""id"": ""5b0f3a1e-7c42-4d18-9a66-2f1c8e0d7b35"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Slot4"",
+                    ""type"": ""Button"",
+                    ""id"": ""0e7a52c4-9d13-4b6f-a8e1-63c2f90b4d17"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Throw"",
+                    ""type"": ""Button"",
+                    ""id"": ""d1f84b36-25ea-4c09-b7d2-8a5e3c716f90"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -398,17 +416,6 @@ namespace WTA.Player
                 },
                 {
                     ""name"": """",
-                    ""id"": ""a3eb92b4-157c-425e-a223-4c2087787010"",
-                    ""path"": ""<Mouse>/leftButton"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": ""Keyboard&Mouse"",
-                    ""action"": ""Throw"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
                     ""id"": ""799f9352-8f33-4f47-ac8a-b047729ced55"",
                     ""path"": ""<Mouse>/leftButton"",
                     ""interactions"": """",
@@ -437,6 +444,39 @@ namespace WTA.Player
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
                     ""action"": ""Slot2"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""c39d6e84-1b57-4f0a-8e23-94a7d5f2610c"",
+                    ""path"": ""<Keyboard>/3"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Slot3"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""74b1c9d8-e603-4a2f-95c7-1d8f0a6e3b52"",
+                    ""path"": ""<Keyboard>/4"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Slot4"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a95d20e7-4f3b-48c6-8e1a-c7b264d9f083"",
+                    ""path"": ""<Mouse>/rightButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Throw"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -603,10 +643,12 @@ namespace WTA.Player
             m_Gameplay_Boots = m_Gameplay.FindAction("Boots", throwIfNotFound: true);
             m_Gameplay_Interact = m_Gameplay.FindAction("Interact", throwIfNotFound: true);
             m_Gameplay_Drop = m_Gameplay.FindAction("Drop", throwIfNotFound: true);
-            m_Gameplay_Throw = m_Gameplay.FindAction("Throw", throwIfNotFound: true);
             m_Gameplay_Fire = m_Gameplay.FindAction("Fire", throwIfNotFound: true);
             m_Gameplay_Slot1 = m_Gameplay.FindAction("Slot1", throwIfNotFound: true);
             m_Gameplay_Slot2 = m_Gameplay.FindAction("Slot2", throwIfNotFound: true);
+            m_Gameplay_Slot3 = m_Gameplay.FindAction("Slot3", throwIfNotFound: true);
+            m_Gameplay_Slot4 = m_Gameplay.FindAction("Slot4", throwIfNotFound: true);
+            m_Gameplay_Throw = m_Gameplay.FindAction("Throw", throwIfNotFound: true);
             m_Gameplay_SlotScroll = m_Gameplay.FindAction("SlotScroll", throwIfNotFound: true);
             m_Gameplay_Pause = m_Gameplay.FindAction("Pause", throwIfNotFound: true);
             // UI
@@ -706,10 +748,12 @@ namespace WTA.Player
         private readonly InputAction m_Gameplay_Boots;
         private readonly InputAction m_Gameplay_Interact;
         private readonly InputAction m_Gameplay_Drop;
-        private readonly InputAction m_Gameplay_Throw;
         private readonly InputAction m_Gameplay_Fire;
         private readonly InputAction m_Gameplay_Slot1;
         private readonly InputAction m_Gameplay_Slot2;
+        private readonly InputAction m_Gameplay_Slot3;
+        private readonly InputAction m_Gameplay_Slot4;
+        private readonly InputAction m_Gameplay_Throw;
         private readonly InputAction m_Gameplay_SlotScroll;
         private readonly InputAction m_Gameplay_Pause;
         /// <summary>
@@ -760,10 +804,6 @@ namespace WTA.Player
             /// </summary>
             public InputAction @Drop => m_Wrapper.m_Gameplay_Drop;
             /// <summary>
-            /// Provides access to the underlying input action "Gameplay/Throw".
-            /// </summary>
-            public InputAction @Throw => m_Wrapper.m_Gameplay_Throw;
-            /// <summary>
             /// Provides access to the underlying input action "Gameplay/Fire".
             /// </summary>
             public InputAction @Fire => m_Wrapper.m_Gameplay_Fire;
@@ -775,6 +815,18 @@ namespace WTA.Player
             /// Provides access to the underlying input action "Gameplay/Slot2".
             /// </summary>
             public InputAction @Slot2 => m_Wrapper.m_Gameplay_Slot2;
+            /// <summary>
+            /// Provides access to the underlying input action "Gameplay/Slot3".
+            /// </summary>
+            public InputAction @Slot3 => m_Wrapper.m_Gameplay_Slot3;
+            /// <summary>
+            /// Provides access to the underlying input action "Gameplay/Slot4".
+            /// </summary>
+            public InputAction @Slot4 => m_Wrapper.m_Gameplay_Slot4;
+            /// <summary>
+            /// Provides access to the underlying input action "Gameplay/Throw".
+            /// </summary>
+            public InputAction @Throw => m_Wrapper.m_Gameplay_Throw;
             /// <summary>
             /// Provides access to the underlying input action "Gameplay/SlotScroll".
             /// </summary>
@@ -836,9 +888,6 @@ namespace WTA.Player
                 @Drop.started += instance.OnDrop;
                 @Drop.performed += instance.OnDrop;
                 @Drop.canceled += instance.OnDrop;
-                @Throw.started += instance.OnThrow;
-                @Throw.performed += instance.OnThrow;
-                @Throw.canceled += instance.OnThrow;
                 @Fire.started += instance.OnFire;
                 @Fire.performed += instance.OnFire;
                 @Fire.canceled += instance.OnFire;
@@ -848,6 +897,15 @@ namespace WTA.Player
                 @Slot2.started += instance.OnSlot2;
                 @Slot2.performed += instance.OnSlot2;
                 @Slot2.canceled += instance.OnSlot2;
+                @Slot3.started += instance.OnSlot3;
+                @Slot3.performed += instance.OnSlot3;
+                @Slot3.canceled += instance.OnSlot3;
+                @Slot4.started += instance.OnSlot4;
+                @Slot4.performed += instance.OnSlot4;
+                @Slot4.canceled += instance.OnSlot4;
+                @Throw.started += instance.OnThrow;
+                @Throw.performed += instance.OnThrow;
+                @Throw.canceled += instance.OnThrow;
                 @SlotScroll.started += instance.OnSlotScroll;
                 @SlotScroll.performed += instance.OnSlotScroll;
                 @SlotScroll.canceled += instance.OnSlotScroll;
@@ -892,9 +950,6 @@ namespace WTA.Player
                 @Drop.started -= instance.OnDrop;
                 @Drop.performed -= instance.OnDrop;
                 @Drop.canceled -= instance.OnDrop;
-                @Throw.started -= instance.OnThrow;
-                @Throw.performed -= instance.OnThrow;
-                @Throw.canceled -= instance.OnThrow;
                 @Fire.started -= instance.OnFire;
                 @Fire.performed -= instance.OnFire;
                 @Fire.canceled -= instance.OnFire;
@@ -904,6 +959,15 @@ namespace WTA.Player
                 @Slot2.started -= instance.OnSlot2;
                 @Slot2.performed -= instance.OnSlot2;
                 @Slot2.canceled -= instance.OnSlot2;
+                @Slot3.started -= instance.OnSlot3;
+                @Slot3.performed -= instance.OnSlot3;
+                @Slot3.canceled -= instance.OnSlot3;
+                @Slot4.started -= instance.OnSlot4;
+                @Slot4.performed -= instance.OnSlot4;
+                @Slot4.canceled -= instance.OnSlot4;
+                @Throw.started -= instance.OnThrow;
+                @Throw.performed -= instance.OnThrow;
+                @Throw.canceled -= instance.OnThrow;
                 @SlotScroll.started -= instance.OnSlotScroll;
                 @SlotScroll.performed -= instance.OnSlotScroll;
                 @SlotScroll.canceled -= instance.OnSlotScroll;
@@ -1167,13 +1231,6 @@ namespace WTA.Player
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnDrop(InputAction.CallbackContext context);
             /// <summary>
-            /// Method invoked when associated input action "Throw" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-            /// </summary>
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnThrow(InputAction.CallbackContext context);
-            /// <summary>
             /// Method invoked when associated input action "Fire" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
             /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
@@ -1194,6 +1251,27 @@ namespace WTA.Player
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnSlot2(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Slot3" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSlot3(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Slot4" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSlot4(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Throw" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnThrow(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "SlotScroll" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

@@ -16,9 +16,14 @@ namespace WTA.Ships
     public class ShipZones : MonoBehaviour
     {
         /// <summary>
+        /// Where the search for the nearest hull starts, in metres.
+        /// </summary>
+        private const float FirstReach = 1.5f;
+
+        /// <summary>
         /// Most colliders one proxy overlap can return.
         /// </summary>
-        private const int MaxOverlaps = 64;
+        private const int MaxOverlaps = 256;
 
         /// <summary>
         /// Cosine of the angle within which a surface counts as the one already stood on: 60°.
@@ -26,10 +31,22 @@ namespace WTA.Ships
         private const float SameSurfaceCosine = 0.5f;
 
         /// <summary>
-        /// Cosine of the angle within which moving toward a wall counts as pushing into it: about
-        /// 45°, so walking along a wall never climbs it.
+        /// Cosine of the angle within which a face simply continues the one stood on: about 18°.
+        /// Anything steeper, like the slanted foot of a wall, is only taken once that one ends.
         /// </summary>
-        private const float PushCosine = 0.7f;
+        private const float SameFaceCosine = 0.95f;
+
+        /// <summary>
+        /// How much more the feet count than the waist when a first surface is picked. Above 1, so
+        /// that a floor stood on wins from a wall that is touched.
+        /// </summary>
+        private const float FeetWeight = 1.5f;
+
+        /// <summary>
+        /// How far to both sides a wall must go on to be climbed, in metres. Keeps people off the
+        /// edges of doorways.
+        /// </summary>
+        private const float ClimbHalfWidth = 0.3f;
 
         /// <summary>
         /// Cosine of how far off a face's own direction may be for it to count as a face: about 8°.
@@ -196,71 +213,120 @@ namespace WTA.Ships
         }
 
         /// <summary>
-        /// The artificial gravity at a ship-local point, as a ship-local acceleration. Zero
-        /// outside every gravity zone.
+        /// The artificial gravity at a ship-local point now, as a ship-local acceleration. Zero
+        /// outside every gravity zone. For guards, whose ship never switches its zones; what is
+        /// simulated in a replayed tick must ask for that tick instead.
         /// </summary>
         public Vector3 GetGravity(Vector3 shipLocal)
         {
+            return GetGravity(shipLocal, long.MaxValue);
+        }
+
+        /// <summary>
+        /// The artificial gravity at a ship-local point at a tick, as a ship-local acceleration.
+        /// Zero outside every gravity zone, and in zones that were switched off then.
+        /// </summary>
+        public Vector3 GetGravity(Vector3 shipLocal, long tick)
+        {
             foreach (GravityZone zone in _gravityZones)
             {
-                if (zone.Contains(shipLocal, 0f))
+                if (zone.IsOnAt(tick) && zone.Contains(shipLocal, 0f))
                     return zone.Gravity;
             }
             return Vector3.zero;
         }
 
         /// <summary>
+        /// The hull nearest to a ship-local point: which way is away from it there, and how far it is.
+        /// For someone floating, up to <paramref name="reach"/> away. It searches wider and wider,
+        /// because around a big ship more hull is within a wide reach than one search can hold, and
+        /// the nearest might be missing.
+        /// </summary>
+        public bool TryGetNearestSurface(Vector3 point, float reach, out Vector3 up, out float distance)
+        {
+            up = Vector3.up;
+            distance = float.MaxValue;
+            for (float step = FirstReach; step < reach * 2f; step *= 2f)
+            {
+                if (TryGetSurface(new SurfaceQuery { Point = point, Reach = Mathf.Min(step, reach) }, out up, out distance, out _))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Finds the hull surface magboots stand on: which way it faces and how far it is. False
-        /// if no hull is within <paramref name="reach"/>.
-        /// Standing already (<paramref name="currentUp"/> isn't zero), the surface stays the one
-        /// facing roughly that way, however close other walls are. Only pushing into a wall right
-        /// next to the body (<paramref name="push"/>, within <paramref name="pushReach"/>) moves
-        /// over to it. Otherwise the nearest surface is taken.
+        /// if no hull is within reach.
+        /// Standing already (the current up isn't zero), the surface stays the one facing roughly
+        /// that way, however close other walls are. Only pushing into a wall right next to the body
+        /// moves over to it, and only if the caller allows it; <paramref name="pushesWall"/> says
+        /// that someone is pushing. Otherwise the surface nearest to the body is taken, counting
+        /// from the feet rather than the waist.
         /// A face squarely below beats edges, so seams between flat pieces and small ledges don't
         /// tilt anyone. With only an edge left (walking off the end of a wall), "up" points from
         /// the edge to the body and turns smoothly around it onto the next face.
-        /// Concave (non-convex) mesh colliders give no closest point and are ignored. The proxy
+        /// Hull without grip (<see cref="NoBootGrip"/>) is only ever stepped over. Concave
+        /// (non-convex) mesh colliders give no closest point and are ignored. The proxy
         /// offset is a pure translation, so directions need no conversion back to ship-local.
         /// </summary>
-        public bool TryGetSurface(Vector3 shipLocal, float reach, Vector3 currentUp, Vector3 push, float pushReach, out Vector3 up, out float distance)
+        public bool TryGetSurface(in SurfaceQuery query, out Vector3 up, out float distance, out bool pushesWall)
         {
-            Vector3 point = _proxy.ToProxy(shipLocal);
+            Vector3 point = _proxy.ToProxy(query.Point);
+            Vector3 currentUp = query.CurrentUp;
             bool standing = currentUp != Vector3.zero;
             Surface face = Surface.None;
+            Surface slanted = Surface.None;
             Surface edge = Surface.None;
             Surface pushed = Surface.None;
             Surface any = Surface.None;
+            float anyScore = float.MaxValue;
             float ledge = float.MaxValue;
-            int count = _proxy.PhysicsScene.OverlapSphere(point, reach, _overlaps, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            int count = _proxy.PhysicsScene.OverlapSphere(point, query.Reach, _overlaps, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (!TryGetNearestPoint(_overlaps[i], point, out Surface found))
                     continue;
-                any = Surface.Nearer(any, found);
-                if (!standing || Vector3.Dot(found.Up, currentUp) >= SameSurfaceCosine)
+                bool sameWay = standing && Vector3.Dot(found.Up, currentUp) >= SameSurfaceCosine;
+                if (!_proxy.HasBootGrip(_overlaps[i]))
                 {
-                    if (found.IsFace)
+                    if (sameWay)
+                        ledge = Mathf.Min(ledge, LedgeDistance(found, currentUp));
+                    continue;
+                }
+                float score = found.Distance - Mathf.Max(0f, Vector3.Dot(found.Up, query.Standing)) * FeetWeight;
+                if (score < anyScore)
+                {
+                    anyScore = score;
+                    any = found;
+                }
+                if (sameWay)
+                {
+                    if (found.IsFace && Vector3.Dot(found.Up, currentUp) >= SameFaceCosine)
                         face = Surface.Nearer(face, found);
+                    else if (found.IsFace)
+                        slanted = Surface.Nearer(slanted, found);
                     else
                         edge = Surface.Nearer(edge, found);
                     ledge = Mathf.Min(ledge, LedgeDistance(found, currentUp));
                 }
-                else if (found.IsFace && found.Distance <= pushReach && Vector3.Dot(found.Up, push) <= -PushCosine)
-                {
-                    pushed = Surface.Nearer(pushed, found);
-                }
+                if (standing && found.Distance < pushed.Distance && IsPushed(found, query, point))
+                    pushed = found;
             }
 
+            pushesWall = pushed.Exists;
+            bool climbs = pushesWall && query.MayClimb;
             Surface best = any;
-            if (pushed.Exists)
+            if (climbs)
                 best = pushed;
             else if (face.Exists)
                 best = face;
+            else if (slanted.Exists)
+                best = slanted;
             else if (edge.Exists)
                 best = edge;
             up = best.Up;
             distance = best.Distance;
-            if (!pushed.Exists && face.Exists && ledge >= distance - MaxLedge)
+            if (!climbs && face.Exists && ledge >= distance - MaxLedge)
                 distance = Mathf.Min(distance, ledge);
             return best.Exists;
         }
@@ -283,6 +349,31 @@ namespace WTA.Ships
             bool isFace = hull.Raycast(new Ray(point, -up), out RaycastHit hit, distance + 0.05f) && Vector3.Dot(hit.normal, up) >= FaceCosine;
             found = new Surface(up, distance, isFace);
             return true;
+        }
+
+        /// <summary>
+        /// True if the body pushes straight into a surface that stands up from the one it is on, and
+        /// that surface is wide enough to walk on. The direction is compared along the surface stood
+        /// on, so the slanted foot of a wall counts like the wall.
+        /// </summary>
+        private bool IsPushed(in Surface found, in SurfaceQuery query, Vector3 point)
+        {
+            if (!found.IsFace || found.Distance > query.PushReach || Vector3.Dot(found.Up, query.CurrentUp) >= SameFaceCosine)
+                return false;
+            Vector3 away = Vector3.ProjectOnPlane(found.Up, query.CurrentUp).normalized;
+            if (Vector3.Dot(away, query.Push) > -query.PushCosine)
+                return false;
+            Vector3 side = Vector3.Cross(query.CurrentUp, away) * ClimbHalfWidth;
+            return GoesOn(found, point + side) && GoesOn(found, point - side);
+        }
+
+        /// <summary>
+        /// True if a surface is also there as seen from a proxy-space point beside the body.
+        /// </summary>
+        private bool GoesOn(in Surface found, Vector3 point)
+        {
+            return TryRaycastHull(_proxy.ToShipLocal(point), -found.Up, found.Distance + 0.1f, out _, out Vector3 normal)
+                && Vector3.Dot(normal, found.Up) >= FaceCosine;
         }
 
         /// <summary>
@@ -317,8 +408,17 @@ namespace WTA.Ships
         /// </summary>
         public bool TryRaycastHull(Vector3 from, Vector3 direction, float distance, out Vector3 point, out Vector3 normal)
         {
+            return TryRaycastHull(from, direction, distance, out point, out normal, out _);
+        }
+
+        /// <summary>
+        /// The same, and whether the hull hit is part of a door (<paramref name="moves"/>).
+        /// </summary>
+        public bool TryRaycastHull(Vector3 from, Vector3 direction, float distance, out Vector3 point, out Vector3 normal, out bool moves)
+        {
             point = Vector3.zero;
             normal = Vector3.up;
+            moves = false;
             float nearest = float.MaxValue;
             int count = _proxy.PhysicsScene.Raycast(_proxy.ToProxy(from), direction, _hits, distance, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -328,6 +428,7 @@ namespace WTA.Ships
                 nearest = _hits[i].distance;
                 point = _proxy.ToShipLocal(_hits[i].point);
                 normal = _hits[i].normal;
+                moves = _proxy.IsMoving(_hits[i].collider);
             }
             return nearest < float.MaxValue;
         }
@@ -349,17 +450,18 @@ namespace WTA.Ships
         }
 
         /// <summary>
-        /// True if a ball of this radius can go straight from one ship-local point to another
-        /// without touching hull. Bodies don't block.
+        /// True if a capsule of this radius can go straight from one ship-local point to another
+        /// without touching hull. <paramref name="halfHeight"/> leads from its middle to the centre
+        /// of its upper end; zero makes it a ball. Bodies and doors don't block.
         /// </summary>
-        public bool HasClearPath(Vector3 from, Vector3 to, float radius)
+        public bool HasClearPath(Vector3 from, Vector3 to, Vector3 halfHeight, float radius)
         {
             Vector3 origin = _proxy.ToProxy(from);
             Vector3 path = _proxy.ToProxy(to) - origin;
-            int count = _proxy.PhysicsScene.SphereCast(origin, radius, path.normalized, _hits, path.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            int count = _proxy.PhysicsScene.CapsuleCast(origin + halfHeight, origin - halfHeight, radius, path.normalized, _hits, path.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (_proxy.IsHullCollider(_hits[i].collider))
+                if (_proxy.IsHullCollider(_hits[i].collider) && !_proxy.IsMoving(_hits[i].collider))
                     return false;
             }
             return true;

@@ -24,6 +24,12 @@ namespace WTA.Interaction
         private const float MaxAngle = 20f;
 
         /// <summary>
+        /// Hull this close in front of a point doesn't hide it, in metres, so a point placed right on
+        /// a console, or a little inside it, still works.
+        /// </summary>
+        private const float SurfaceSlack = 0.1f;
+
+        /// <summary>
         /// The best target for an eye in world space, comparing world positions at
         /// <paramref name="renderTick"/> (what the player sees), or null. With
         /// <paramref name="handsFull"/>, things to pick up are left out, so crates already secured
@@ -35,7 +41,7 @@ namespace WTA.Interaction
             float bestAngle = MaxAngle;
             foreach (IInteractable candidate in InteractableRegistry.All)
             {
-                if (candidate is ICarryable carryable && (handsFull || carryable.IsCarried))
+                if (candidate is IHoldable holdable && (handsFull || holdable.IsCarried))
                     continue;
                 Vector3 point = WorldPoint(candidate, renderTick);
                 Vector3 toPoint = point - eye;
@@ -75,7 +81,7 @@ namespace WTA.Interaction
             Quaternion rotation = Quaternion.identity;
             FrameMath.ToFrame(frame, tick, ref eye, ref rotation);
             FrameMath.ToFrame(frame, tick, ref point, ref rotation);
-            return ship.Zones.HasLineOfSight(eye, point);
+            return ship.Zones.HasLineOfSight(eye, Vector3.MoveTowards(point, eye, SurfaceSlack));
         }
     }
 }

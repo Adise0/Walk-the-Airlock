@@ -33,6 +33,11 @@ namespace WTA.Ships
         protected Quaternion RotationInShip { get; private set; } = Quaternion.identity;
 
         /// <summary>
+        /// The box around it, in ship-local space.
+        /// </summary>
+        public Bounds ShipBounds { get; private set; }
+
+        /// <summary>
         /// Colour of the gizmo, one per volume type.
         /// </summary>
         protected abstract Color GizmoColor { get; }
@@ -46,6 +51,15 @@ namespace WTA.Ships
             Matrix4x4 volumeInShip = shipRoot.worldToLocalMatrix * Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one);
             _shipToVolume = volumeInShip.inverse;
             RotationInShip = Quaternion.Inverse(shipRoot.rotation) * transform.rotation;
+            ShipBounds = new Bounds(volumeInShip.GetColumn(3), Vector3.zero);
+            for (int corner = 0; corner < 8; corner++)
+            {
+                Vector3 half = _size * 0.5f;
+                Vector3 point = new((corner & 1) == 0 ? -half.x : half.x, (corner & 2) == 0 ? -half.y : half.y, (corner & 4) == 0 ? -half.z : half.z);
+                Bounds grown = ShipBounds;
+                grown.Encapsulate(volumeInShip.MultiplyPoint3x4(point));
+                ShipBounds = grown;
+            }
         }
 
         /// <summary>

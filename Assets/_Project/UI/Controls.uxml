@@ -37,20 +37,20 @@
                 <ui:Label text="F" class="key__name" />
             </ui:VisualElement>
             <ui:VisualElement class="key">
-                <ui:Label text="DROP CRATE" />
+                <ui:Label text="DROP" />
                 <ui:Label text="G" class="key__name" />
             </ui:VisualElement>
             <ui:VisualElement class="key">
-                <ui:Label text="THROW CRATE" />
-                <ui:Label text="LEFT MOUSE" class="key__name" />
+                <ui:Label text="THROW" />
+                <ui:Label text="RIGHT MOUSE (HOLD)" class="key__name" />
             </ui:VisualElement>
             <ui:VisualElement class="key">
                 <ui:Label text="FIRE RIFLE" />
                 <ui:Label text="LEFT MOUSE" class="key__name" />
             </ui:VisualElement>
             <ui:VisualElement class="key">
-                <ui:Label text="HANDS / RIFLE" />
-                <ui:Label text="1 / 2 OR WHEEL" class="key__name" />
+                <ui:Label text="HANDS / RIFLE / TOOLS" />
+                <ui:Label text="1 - 4 OR WHEEL" class="key__name" />
             </ui:VisualElement>
             <ui:VisualElement class="key">
                 <ui:Label text="MENU" />

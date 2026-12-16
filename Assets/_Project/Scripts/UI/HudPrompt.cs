@@ -6,7 +6,7 @@ namespace WTA.UI
 {
     /// <summary>
     /// The middle of the screen: the crosshair, what F would do, what can be done with a carried
-    /// crate, and the ring that fills during a hold. What can't be done now is grey, with the
+    /// crate or the tool in hand, and the ring that fills during a hold or before a throw. What can't be done now is grey, with the
     /// reason.
     /// Part of the <see cref="Hud"/>; plain C#.
     /// Replaces the temporary InteractionPrompt.
@@ -86,16 +86,33 @@ namespace WTA.UI
             if (player.IsCarrying)
             {
                 canRelease = player.CanRelease;
-                release = canRelease ? "[G] Drop   [Left mouse] Throw" : "No room to let go";
+                release = canRelease ? ReleaseText(player.ThrowCharge) : "No room to let go";
                 canSecure = player.CanSecure(out float secured, out bool blocked);
                 if (!usable && canSecure)
                     progress = secured;
                 if (!usable && (canSecure || blocked))
                     secure = canSecure ? "[Hold F] Secure crate" : "No room to secure it here";
             }
+            else if (player.Tool != ToolKind.None)
+            {
+                canRelease = true;
+                release = ReleaseText(player.ThrowCharge);
+            }
+            if (canRelease && progress <= 0f)
+                progress = player.ThrowCharge;
             SetLine(_release, release, canRelease);
             SetLine(_secure, secure, canSecure);
             _ring.SetProgress(progress);
+        }
+
+        /// <summary>
+        /// How to let go of what is in hand, or how to go on with a throw being readied.
+        /// </summary>
+        private static string ReleaseText(float charge)
+        {
+            if (charge <= 0f)
+                return "[G] Drop   [Hold right mouse] Throw";
+            return charge < 1f ? "Keep holding to throw" : "Release to throw";
         }
 
         /// <summary>

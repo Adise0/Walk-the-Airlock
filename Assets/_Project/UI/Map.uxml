@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Common.uss" />
+    <Style src="Menus.uss" />
+    <Style src="Map.uss" />
+    <ui:VisualElement name="screen" class="screen">
+        <ui:VisualElement class="map">
+            <ui:VisualElement class="map__plans">
+                <ui:Label text="UPPER DECK" class="caption" />
+                <ui:VisualElement name="deck-upper" class="map__deck" />
+                <ui:Label text="LOWER DECK" class="caption" />
+                <ui:VisualElement name="deck-lower" class="map__deck" />
+            </ui:VisualElement>
+            <ui:VisualElement class="map__side">
+                <ui:Label text="SHIP MAP" class="title map__title" />
+                <ui:Label text="GRAVITY" class="subtitle map__subtitle" />
+                <ui:VisualElement name="zones" />
+                <ui:VisualElement class="map__space" />
+                <ui:Label text="HATCHED: NO GRAVITY" class="caption" />
+                <ui:Label text="ORANGE DOOR: OPEN" class="caption" />
+                <ui:Label text="RINGED DOT: YOU" class="caption" />
+                <ui:Button name="close" text="CLOSE  [F]" class="button map__close" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

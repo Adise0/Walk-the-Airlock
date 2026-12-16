@@ -3,6 +3,7 @@
     <Style src="Hud.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <ui:VisualElement name="play" class="fill" picking-mode="Ignore">
+            <ui:VisualElement name="dots" class="fill" picking-mode="Ignore" />
             <ui:VisualElement name="markers" class="fill" picking-mode="Ignore" />
             <ui:VisualElement class="bracket bracket--left" picking-mode="Ignore" />
             <ui:VisualElement class="bracket bracket--right" picking-mode="Ignore" />
@@ -41,6 +42,14 @@
                         <ui:Label text="2" class="slot__key" picking-mode="Ignore" />
                         <ui:VisualElement class="icon icon--rifle" picking-mode="Ignore" />
                     </ui:VisualElement>
+                    <ui:VisualElement name="slot-wrench" class="slot" picking-mode="Ignore">
+                        <ui:Label text="3" class="slot__key" picking-mode="Ignore" />
+                        <ui:VisualElement class="icon icon--wrench" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="slot-hackkit" class="slot" picking-mode="Ignore">
+                        <ui:Label text="4" class="slot__key" picking-mode="Ignore" />
+                        <ui:VisualElement class="icon icon--hackkit" picking-mode="Ignore" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="block cargo" picking-mode="Ignore">
@@ -56,9 +65,16 @@
             <ui:Label name="out-time" class="out__time" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="flash" class="fill flash" picking-mode="Ignore" />
-        <ui:VisualElement class="block comms" picking-mode="Ignore">
-            <ui:Label text="COMMS" class="block__title" picking-mode="Ignore" />
-            <ui:VisualElement name="messages" class="messages" picking-mode="Ignore" />
+        <ui:VisualElement class="left-top" picking-mode="Ignore">
+            <ui:VisualElement class="block objectives" picking-mode="Ignore">
+                <ui:Label text="OBJECTIVES" class="block__title" picking-mode="Ignore" />
+                <ui:Label name="objective" class="objective" picking-mode="Ignore" />
+                <ui:Label name="objective-end" class="objective" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="block comms" picking-mode="Ignore">
+                <ui:Label text="COMMS" class="block__title" picking-mode="Ignore" />
+                <ui:VisualElement name="messages" class="messages" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

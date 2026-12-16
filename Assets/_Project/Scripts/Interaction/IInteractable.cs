@@ -3,8 +3,9 @@ using UnityEngine;
 namespace WTA.Interaction
 {
     /// <summary>
-    /// Something a player can use with F: the start console, crates, the hack panel, and the
-    /// sell console later. It describes itself (where it is, how close, how long to hold, whether
+    /// Something a player can use with F: the helm console, crates, tools and the lockers
+    /// they come from, door switches and hack panels.
+    /// It describes itself (where it is, how close, how long to hold, whether
     /// this user may) and does its effect on the server; aiming and holding are done by
     /// <see cref="InteractionQuery"/> and the Player layer's PlayerInteractor.
     /// Implementations add themselves to <see cref="InteractableRegistry"/> on every peer.
@@ -12,8 +13,8 @@ namespace WTA.Interaction
     public interface IInteractable
     {
         /// <summary>
-        /// Its NetworkObject's ObjectId, the same on every peer. One interactable per
-        /// NetworkObject.
+        /// A number only it has, the same on every peer: its NetworkObject's ObjectId if it has one
+        /// to itself, or one far above those (the Session layer's ShipDoors gives them out).
         /// </summary>
         int InteractableId { get; }
 

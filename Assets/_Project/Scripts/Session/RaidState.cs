@@ -19,7 +19,7 @@ namespace WTA.Session
     /// the ShipPairPath on every peer, so the path stays free of networking.
     /// End: someone sells. The server adds up the <see cref="RaidResult"/> and play stops for
     /// everyone (<see cref="PlayStop"/>).
-    /// New raid: the server puts everything back where it was: ships, crates, guards, the door and
+    /// New raid: the server puts everything back where it was: ships, crates, guards, doors and
     /// the players. The scene stays loaded, so there is no loading screen and nobody reconnects.
     /// It does the same by itself when the last player leaves.
     /// A scene NetworkObject in the raid scene. The <see cref="HelmConsole"/> next to it starts and
@@ -53,10 +53,22 @@ namespace WTA.Session
         private GuardSpawner _guards;
 
         /// <summary>
-        /// The panels that lock again for a new raid.
+        /// The doors of both ships, for a new raid.
         /// </summary>
         [SerializeField]
-        private HackPanel[] _hackPanels = Array.Empty<HackPanel>();
+        private ShipDoors[] _doors = Array.Empty<ShipDoors>();
+
+        /// <summary>
+        /// The tools, for a new raid.
+        /// </summary>
+        [SerializeField]
+        private ToolSupply _tools;
+
+        /// <summary>
+        /// The crew ship's gravity, set back for a new raid.
+        /// </summary>
+        [SerializeField]
+        private ShipGravity _gravity;
 
         /// <summary>
         /// Server tick at which the raid starts, or <see cref="ShipPairPath.NotStarted"/>.
@@ -104,6 +116,16 @@ namespace WTA.Session
         /// True from selling until the next raid is ready.
         /// </summary>
         public bool IsOver => _endTick.Value != PlayStop.Never;
+
+        /// <summary>
+        /// Someone has picked up a crate in this raid.
+        /// </summary>
+        public bool IsAnyCrateTaken => _crates.IsAnyTaken;
+
+        /// <summary>
+        /// True once a door to the outside has been hacked, so the crew can get in.
+        /// </summary>
+        public bool IsAnyDoorHacked => Array.Exists(_doors, doors => doors.IsAnyHacked);
 
         /// <summary>
         /// How the raid ended, while <see cref="IsOver"/>.
@@ -198,8 +220,10 @@ namespace WTA.Session
                 _endTick.Value = SimClock.SimTick;
             _resumeTick = SimClock.SimTick + (long)Math.Ceiling(RestartSeconds / SimClock.TickDelta);
             _raidStartTick.Value = ShipPairPath.NotStarted;
-            foreach (HackPanel panel in _hackPanels)
-                panel.LockServer();
+            foreach (ShipDoors doors in _doors)
+                doors.ResetServer();
+            _gravity.ResetServer();
+            _tools.ClearServer();
             _crates.RespawnAll();
             _guards.RespawnAll();
             for (int i = 0; i < PlayerSim.All.Count; i++)

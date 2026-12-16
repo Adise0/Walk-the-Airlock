@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace WTA.Hauler
     /// the server runs any of that; clients get the body through <see cref="LooseBodySync"/>, like
     /// a crate, and the mood through a SyncVar that colours the visor.
     /// Mind: it stands at its post until it notices a player: by seeing one near enough, by being
-    /// shot, or because one of the ship's doors was opened. Then it follows them anywhere on the
+    /// shot, or by hearing one open a door nearby. Then it follows them anywhere on the
     /// ship, inside or out (<see cref="GuardNavigator"/> finds the way, <see cref="GuardMotor"/>
     /// walks it) and shoots at them once near enough (<see cref="GuardRifle"/>). It gives up when
     /// they die, get too far away, or stay out of sight too long, and walks back. It never leaves
@@ -22,7 +23,7 @@ namespace WTA.Hauler
     /// Being shot: the server tests shots against where the shooter saw the guard
     /// (<see cref="IRewindable"/>), so it keeps the last second of poses.
     /// Dead: the body stops being steered and falls over as a loose body, for good. Shots still
-    /// push it.
+    /// push it, but people walk through it.
     /// On the guard prefab, spawned by <see cref="GuardSpawner"/>.
     /// Replaces the spec's GuardBrain, which patrolled and shoved.
     /// </summary>
@@ -35,6 +36,12 @@ namespace WTA.Hauler
         private const int ThinkInterval = 6;
 
         /// <summary>
+        /// How close to a door a player must be to have opened it, in metres. Panels outside are a
+        /// little way from theirs.
+        /// </summary>
+        private const float DoorReach = 4f;
+
+        /// <summary>
         /// How close to its post a guard stops, in metres.
         /// </summary>
         private const float PostReach = 0.4f;
@@ -43,6 +50,11 @@ namespace WTA.Hauler
         /// How much spin a dead guard's body loses per second, so it doesn't roll forever.
         /// </summary>
         private const float DeadAngularDamping = 1.5f;
+
+        /// <summary>
+        /// Server: every guard on the ship.
+        /// </summary>
+        private static readonly List<Guard> _guards = new();
 
         /// <summary>
         /// Guard numbers.
@@ -109,9 +121,14 @@ namespace WTA.Hauler
         private ShipDoor[] _doors;
 
         /// <summary>
-        /// Server: it has already reacted to a door being opened.
+        /// Server: the tick it last listened for doors.
         /// </summary>
-        private bool _heardDoor;
+        private long _listenedTick;
+
+        /// <summary>
+        /// Server: the ways around the ship.
+        /// </summary>
+        private GuardRoutes _routes;
 
         /// <summary>
         /// Server: finds its way.
@@ -189,11 +206,27 @@ namespace WTA.Hauler
         }
 
         /// <summary>
-        /// Sets the ship it guards and where its feet stand there. Called on the server before the
+        /// Server: every guard on the ship, dead ones included. Automatic doors open for them.
+        /// </summary>
+        public static IReadOnlyList<Guard> All => _guards;
+
+        /// <summary>
+        /// Server: the guard's body.
+        /// </summary>
+        public FrameBody Body => _body;
+
+        /// <summary>
+        /// Server: true once it was killed.
+        /// </summary>
+        public bool IsDead => _health.IsDead;
+
+        /// <summary>
+        /// Sets the ship it guards, where its feet stand there, and the ways around it. Called on the server before the
         /// guard is spawned.
         /// </summary>
-        public void SetPost(ShipRoot ship, Pose post)
+        public void SetPost(ShipRoot ship, Pose post, GuardRoutes routes)
         {
+            _routes = routes;
             _ship = ship;
             _post = post;
         }
@@ -206,6 +239,8 @@ namespace WTA.Hauler
             _sync = GetComponent<LooseBodySync>();
             _rifle = GetComponent<GuardRifle>();
             _body = CreateBody();
+            if (_mood.Value == GuardMood.Dead)
+                BodyLayers.SetPassable(_body.Body, true);
             ShootableRegistry.Register(_body.Body, this);
         }
 
@@ -216,13 +251,14 @@ namespace WTA.Hauler
         {
             _health = Health.Full(_config.Health);
             _doors = _ship.GetComponentsInChildren<ShipDoor>();
-            _navigator = new GuardNavigator(_ship, _config.Height * 0.5f);
+            _navigator = new GuardNavigator(_routes);
             _motor = new GuardMotor(_ship, _config);
             _thinkIn = ObjectId % ThinkInterval;
             _body.SetFrame(_ship.ShipId);
             _body.Place(PostCentre, _post.rotation, Vector3.zero);
             _sync.Bind(_body, _view);
             RewindRegistry.Register(this);
+            _guards.Add(this);
             TimeManager.OnTick += TimeManager_OnTick;
             TimeManager.OnPostTick += TimeManager_OnPostTick;
         }
@@ -241,6 +277,7 @@ namespace WTA.Hauler
         /// </summary>
         public override void OnStopServer()
         {
+            _guards.Remove(this);
             TimeManager.OnTick -= TimeManager_OnTick;
             TimeManager.OnPostTick -= TimeManager_OnPostTick;
             if (_body != null)
@@ -299,6 +336,7 @@ namespace WTA.Hauler
         private FrameBody CreateBody()
         {
             FrameBody body = new($"{name}_{ObjectId}_Body", gameObject.scene);
+            body.Body.gameObject.layer = BodyLayers.People;
             CapsuleCollider capsule = body.Body.gameObject.AddComponent<CapsuleCollider>();
             capsule.radius = _config.Radius;
             capsule.height = _config.Height;
@@ -430,17 +468,27 @@ namespace WTA.Hauler
         }
 
         /// <summary>
-        /// Server: the first time one of the ship's doors is opened, goes after whoever is nearest,
-        /// seen or not.
+        /// Server: goes after a player who opens a door near enough to hear, seen or not. Doors
+        /// opened by other guards have no player at them.
         /// </summary>
         private void ListenForDoors(Vector3 position, long tick)
         {
-            if (_heardDoor)
+            long listenedTick = _listenedTick;
+            _listenedTick = SimClock.SimTick;
+            if (_target != null)
                 return;
             foreach (ShipDoor door in _doors)
-                _heardDoor |= door.IsOpened;
-            if (_heardDoor && _target == null && TryFindNearest(position, tick, false, out ITarget nearest))
-                Notice(nearest);
+            {
+                if (!door.IsOpen || door.LastOrderTick < listenedTick || door.Doorway.SqrDistance(position) > _config.HearRange * _config.HearRange)
+                    continue;
+                foreach (ITarget target in TargetRegistry.All)
+                {
+                    if (!target.CanBeTargeted || door.Doorway.SqrDistance(ToShip(target.Body, tick)) > DoorReach * DoorReach)
+                        continue;
+                    Notice(target);
+                    return;
+                }
+            }
         }
 
         /// <summary>
@@ -518,11 +566,14 @@ namespace WTA.Hauler
         }
 
         /// <summary>
-        /// Colours the visor. Runs for late joiners too.
+        /// Colours the visor, and lets people through a dead guard, on every peer. For late joiners
+        /// the body may not exist yet; <see cref="OnStartNetwork"/> covers that.
         /// </summary>
         private void Mood_OnChange(GuardMood previous, GuardMood next, bool asServer)
         {
             _visor.sharedMaterial = _moodMaterials[(int)next];
+            if (next == GuardMood.Dead && _body != null)
+                BodyLayers.SetPassable(_body.Body, true);
         }
     }
 }

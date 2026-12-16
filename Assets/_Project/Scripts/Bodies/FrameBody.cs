@@ -132,7 +132,7 @@ namespace WTA.Bodies
             if (_ship == null || !_ship.Pose.IsReady)
                 return Vector3.zero;
             Vector3 position = Position;
-            return _ship.Zones.GetGravity(position) + _ship.GetFeltAcceleration(tick, position, velocity);
+            return _ship.Zones.GetGravity(position, tick) + _ship.GetFeltAcceleration(tick, position, velocity);
         }
 
         /// <summary>

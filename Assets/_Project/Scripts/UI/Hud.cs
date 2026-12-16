@@ -9,9 +9,10 @@ namespace WTA.UI
     /// <summary>
     /// Everything on screen while playing, for the player at this computer. It decides what is
     /// visible and runs the parts: <see cref="HudPrompt"/>, <see cref="HudStatus"/>,
-    /// <see cref="HudMarkers"/> and <see cref="HudMessages"/>. All of it is hidden while a menu is
-    /// open or the results are up. While the player is dead or lost, a dark screen with the time
-    /// left replaces the rest, except for the messages.
+    /// <see cref="HudMarkers"/>, <see cref="HudDots"/>, <see cref="HudObjectives"/> and
+    /// <see cref="HudMessages"/>. All of it
+    /// is hidden while a menu is open or the results are up. While the player is dead or lost, a
+    /// dark screen with the time left replaces the rest, except for the objectives and messages.
     /// It only reads the simulation. Layout, style and icons are in Hud.uxml, Hud.uss and the Icons
     /// folder.
     /// Sits next to its UIDocument in the raid scene. Runs after the camera has been placed for the
@@ -33,6 +34,12 @@ namespace WTA.UI
         /// </summary>
         [SerializeField]
         private RaidFeed _feed;
+
+        /// <summary>
+        /// Says how far the raid is, for the objectives.
+        /// </summary>
+        [SerializeField]
+        private RaidState _raid;
 
         /// <summary>
         /// The whole display.
@@ -70,9 +77,19 @@ namespace WTA.UI
         private HudStatus _status;
 
         /// <summary>
-        /// Markers on the ships.
+        /// Markers on the ships, lockers, hack panels and crates.
         /// </summary>
         private HudMarkers _markers;
+
+        /// <summary>
+        /// Dots on consoles nearby.
+        /// </summary>
+        private HudDots _dots;
+
+        /// <summary>
+        /// What to do next.
+        /// </summary>
+        private HudObjectives _objectives;
 
         /// <summary>
         /// Messages to the crew.
@@ -102,6 +119,8 @@ namespace WTA.UI
             _prompt = new HudPrompt(_root);
             _status = new HudStatus(_root);
             _markers = new HudMarkers(_root, _tuning.LostDistance);
+            _dots = new HudDots(_root);
+            _objectives = new HudObjectives(_root, _raid);
             _messages = new HudMessages(_root.Q("messages"));
             _feed.Received += _messages.Add;
             SetVisible(_root, false);
@@ -133,13 +152,15 @@ namespace WTA.UI
             SetVisible(_play, !_player.IsOut);
             SetVisible(_out, _player.IsOut);
             _status.Show(_player, Time.deltaTime);
+            _objectives.Show(_player);
             if (_player.IsOut)
             {
                 ShowOut();
                 return;
             }
             _prompt.Show(_player, _targeting.Target);
-            _markers.Show(_player);
+            _markers.Show(_player, _objectives);
+            _dots.Show(_player, _targeting.Target);
         }
 
         /// <summary>

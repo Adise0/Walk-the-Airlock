@@ -89,6 +89,11 @@ namespace WTA.Loot
         private bool _pickupWasSecured;
 
         /// <summary>
+        /// Server: raised when someone picks up a crate.
+        /// </summary>
+        public static event System.Action TakenServer;
+
+        /// <summary>
         /// Server: raised when a crate is lost in space, carried or loose.
         /// </summary>
         public static event System.Action LostServer;
@@ -278,6 +283,7 @@ namespace WTA.Loot
             SwitchOff();
             _secured.Value = default;
             _holder.Value = user.InteractorId;
+            TakenServer?.Invoke();
         }
 
         /// <inheritdoc/>

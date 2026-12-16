@@ -34,7 +34,7 @@ namespace WTA.DebugTools
         /// Whether the overlay is showing.
         /// </summary>
         [SerializeField]
-        private bool _visible = true;
+        private bool _visible;
 
         /// <summary>
         /// Reused to build the overlay text each frame.

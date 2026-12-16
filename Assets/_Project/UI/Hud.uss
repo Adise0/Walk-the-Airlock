@@ -64,6 +64,14 @@
     background-image: url("Icons/Rifle.svg");
 }
 
+.icon--wrench {
+    background-image: url("Icons/Wrench.svg");
+}
+
+.icon--hackkit {
+    background-image: url("Icons/HackKit.svg");
+}
+
 .icon--health {
     background-image: url("Icons/Health.svg");
 }
@@ -115,11 +123,35 @@
     rotate: -5deg;
 }
 
-.comms {
-    left: 70px;
-    top: 70px;
+/* Objectives and comms, one below the other. Tilted around its top left corner, so it stays in
+   place when a line comes or goes. */
+
+.left-top {
+    position: absolute;
+    left: 84px;
+    top: 50px;
     width: 460px;
     rotate: 5deg;
+    transform-origin: left top;
+}
+
+.objectives,
+.comms {
+    position: relative;
+    width: auto;
+}
+
+.comms {
+    margin-top: 16px;
+}
+
+.hud .objective {
+    margin-top: 9px;
+    padding-left: 12px;
+    border-left-width: 4px;
+    border-left-color: var(--accent);
+    font-size: 19px;
+    white-space: normal;
 }
 
 .hud .message {
@@ -198,12 +230,13 @@
     left: 0;
     right: 0;
     top: 50%;
-    margin-top: 44px;
+    margin-top: 150px;
     align-items: center;
 }
 
 .hud .prompt {
-    margin-bottom: 6px;
+    margin-bottom: 5px;
+    font-size: 16px;
 }
 
 .hud .prompt--blocked {
@@ -284,6 +317,10 @@
     opacity: 1;
 }
 
+.slot--empty > .icon {
+    display: none;
+}
+
 .hud .slot__key {
     position: absolute;
     left: 8px;
@@ -292,7 +329,20 @@
     color: var(--ink-dim);
 }
 
-/* In open space */
+/* Dots on consoles */
+
+.dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 5px;
+    border-width: 2px;
+    border-color: rgba(0, 12, 14, 0.7);
+    background-color: var(--accent);
+}
+
+/* Markers on ships and lockers */
 
 .marker {
     position: absolute;
@@ -309,6 +359,27 @@
     background-image: url("Icons/Arrow.svg");
     background-size: contain;
     -unity-background-image-tint-color: var(--accent);
+    visibility: hidden;
+}
+
+.marker--away .marker__arrow {
+    visibility: visible;
+}
+
+.marker--place {
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-width: 2px;
+    border-radius: 6px;
+    border-color: var(--accent);
+}
+
+.marker--place.marker--away {
+    width: 0;
+    height: 0;
+    margin: 0;
+    border-width: 0;
 }
 
 .hud .marker__text {
@@ -318,6 +389,10 @@
     left: -120px;
     font-size: 18px;
     -unity-text-align: upper-center;
+}
+
+.hud .marker--above .marker__text {
+    top: -44px;
 }
 
 .warning {

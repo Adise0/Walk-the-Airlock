@@ -24,13 +24,6 @@ namespace WTA.Combat
         private float _range = 150f;
 
         /// <summary>
-        /// Seconds after dropping or throwing a crate before the rifle fires, so the click that
-        /// threw the crate doesn't also shoot it.
-        /// </summary>
-        [SerializeField, Min(0f)]
-        private float _readyDelay = 0.5f;
-
-        /// <summary>
         /// Speed each shot pushes a floating shooter back with, in m/s.
         /// </summary>
         [SerializeField, Min(0f)]
@@ -80,9 +73,6 @@ namespace WTA.Combat
 
         /// <inheritdoc cref="_range"/>
         public float Range => _range;
-
-        /// <inheritdoc cref="_readyDelay"/>
-        public float ReadyDelay => _readyDelay;
 
         /// <inheritdoc cref="_recoil"/>
         public float Recoil => _recoil;

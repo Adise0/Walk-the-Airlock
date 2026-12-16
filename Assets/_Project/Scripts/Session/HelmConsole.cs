@@ -15,7 +15,7 @@ namespace WTA.Session
     /// Replaces the temporary F6 key and the spec's separate sell console.
     /// </summary>
     [RequireComponent(typeof(RaidState), typeof(RaidFeed))]
-    public class HelmConsole : NetworkBehaviour, IInteractable
+    public class HelmConsole : NetworkBehaviour, INoticeable
     {
         /// <summary>
         /// The ship the console is on.
@@ -24,17 +24,23 @@ namespace WTA.Session
         private ShipRoot _ship;
 
         /// <summary>
-        /// The point players aim at, in ship-local space: just above the console's near edge,
-        /// outside its collider.
+        /// Where players aim: an object in the ship, just above the console and outside its collider.
+        /// Move it to move the dot.
         /// </summary>
         [SerializeField]
-        private Vector3 _usePoint = new(0f, 1.05f, 12.65f);
+        private Transform _aimPoint;
 
         /// <summary>
         /// Furthest it can be used from, in metres.
         /// </summary>
         [SerializeField, Min(0f)]
-        private float _range = 2f;
+        private float _range = 2.5f;
+
+        /// <summary>
+        /// How near a player must be for the dot on it to show, in metres.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _noticeRange = 5f;
 
         /// <summary>
         /// Seconds F must be held, so nobody starts the raid by accident.
@@ -65,10 +71,13 @@ namespace WTA.Session
         public int Frame => _ship.ShipId;
 
         /// <inheritdoc/>
-        public Vector3 FramePoint => _usePoint;
+        public Vector3 FramePoint { get; private set; }
 
         /// <inheritdoc/>
         public float Range => _range;
+
+        /// <inheritdoc/>
+        public float NoticeRange => _noticeRange;
 
         /// <inheritdoc/>
         public float HoldSeconds => _raidState.IsRaidStartedAtTick ? _sellSeconds : _holdSeconds;
@@ -88,12 +97,13 @@ namespace WTA.Session
         }
 
         /// <summary>
-        /// Finds the raid state and the feed.
+        /// Finds the raid state and the feed, and where the aim point is on the ship.
         /// </summary>
         private void Awake()
         {
             _raidState = GetComponent<RaidState>();
             _feed = GetComponent<RaidFeed>();
+            FramePoint = _ship.transform.InverseTransformPoint(_aimPoint.position);
         }
 
         /// <summary>
@@ -144,10 +154,10 @@ namespace WTA.Session
         /// </summary>
         private void OnDrawGizmosSelected()
         {
-            if (_ship == null)
+            if (_aimPoint == null)
                 return;
             Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(_ship.transform.TransformPoint(_usePoint), 0.1f);
+            Gizmos.DrawWireSphere(_aimPoint.position, 0.1f);
         }
     }
 }

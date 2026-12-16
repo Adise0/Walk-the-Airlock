@@ -16,8 +16,9 @@ MonoBehaviour:
   _haulerStart: {x: 0, y: 0, z: 0}
   _heading: 0
   _cruiseSpeed: 5
+  _cruiseRampSeconds: 10
   _farOffset: {x: 120, y: 15, z: -120}
-  _parallelOffset: {x: 36, y: 0, z: 0}
+  _parallelOffset: {x: 34, y: 0, z: -13}
   _approachSeconds: 20
   _approachLeadSeconds: 1
   _minHullGap: 8

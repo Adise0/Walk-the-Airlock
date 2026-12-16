@@ -150,7 +150,8 @@ namespace WTA.Player
         /// <summary>
         /// Where a held thing would be secured: on the crew ship's hull where the player looks,
         /// inside or outside, lying flat on it. The pose is in the body's frame, which
-        /// must be the crew ship's. False if there is no such hull in reach, or (with
+        /// must be the crew ship's. False if there is no such hull in reach, if it is a door, which
+        /// would move away from under it, or (with
         /// <paramref name="blocked"/>) if another crate or a player, the carrier included, is in
         /// the way. Hull may overlap it: wedging one into a corner is fine.
         /// </summary>
@@ -162,7 +163,7 @@ namespace WTA.Player
             if (ship == null || ship.Role != ShipRole.Raider)
                 return false;
             Vector3 eye = body.Position + body.Rotation * Vector3.up * _tuning.EyeHeight;
-            if (!ship.Zones.TryRaycastHull(eye, look * Vector3.forward, held.SecureReach, out Vector3 point, out Vector3 normal))
+            if (!ship.Zones.TryRaycastHull(eye, look * Vector3.forward, held.SecureReach, out Vector3 point, out Vector3 normal, out bool moves) || moves)
                 return false;
             pose = new Pose(point + normal * (held.Size * 0.5f), LayFlat(look, normal));
             blocked = !ship.Zones.HasLineOfSight(point + normal * SurfaceGap, pose.position) || !IsFreeOfBodies(ship, pose, held);

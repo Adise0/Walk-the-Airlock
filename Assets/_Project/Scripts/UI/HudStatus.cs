@@ -114,7 +114,7 @@ namespace WTA.UI
                 _segments[i].AddToClassList("health__segment");
                 bar.Add(_segments[i]);
             }
-            _slots = new[] { root.Q("slot-hands"), root.Q("slot-rifle") };
+            _slots = new[] { root.Q("slot-hands"), root.Q("slot-rifle"), root.Q("slot-wrench"), root.Q("slot-hackkit") };
             _modeIcon = root.Q("mode-icon");
             _modeName = root.Q<Label>("mode-name");
             _bootsIcon = root.Q("boots-icon");
@@ -123,13 +123,17 @@ namespace WTA.UI
         }
 
         /// <summary>
-        /// Shows the player's state now. While carrying, no slot is in use.
+        /// Shows the player's state now. While carrying, no slot is in use. The slot of a
+        /// missing tool is empty.
         /// </summary>
         public void Show(PlayerSim player, float delta)
         {
             ShowHealth(player.HealthShare, delta);
             for (int i = 0; i < _slots.Length; i++)
+            {
                 _slots[i].EnableInClassList("slot--selected", !player.IsCarrying && (int)player.Slot == i);
+                _slots[i].EnableInClassList("slot--empty", !player.HasSlot((HotbarSlot)i));
+            }
             ShowMovement(player);
             Crate.GetSecured(out int count, out int value);
             _cargo.text = $"{count} {(count == 1 ? "CRATE" : "CRATES")}  {value} CR";

@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WTA.Combat.RifleConfig
   _shotsPerSecond: 4
   _range: 150
-  _readyDelay: 0.5
   _recoil: 0.4
   _damage: 25
   _impulse: 200

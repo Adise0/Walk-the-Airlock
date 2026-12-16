@@ -87,15 +87,6 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Throw",
-                    "type": "Button",
-                    "id": "dcf19686-7f29-4b84-9e78-126cdab66dfa",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
                     "name": "Fire",
                     "type": "Button",
                     "id": "a840b39a-0caf-4114-8dfd-22f6dfc2cba2",
@@ -117,6 +108,33 @@
                     "name": "Slot2",
                     "type": "Button",
                     "id": "8c8010ba-5cb8-4d9c-bf2d-d4656f5968d5",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Slot3",
+                    "type": "Button",
+                    "id": "5b0f3a1e-7c42-4d18-9a66-2f1c8e0d7b35",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Slot4",
+                    "type": "Button",
+                    "id": "0e7a52c4-9d13-4b6f-a8e1-63c2f90b4d17",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Throw",
+                    "type": "Button",
+                    "id": "d1f84b36-25ea-4c09-b7d2-8a5e3c716f90",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -309,17 +327,6 @@
                 },
                 {
                     "name": "",
-                    "id": "a3eb92b4-157c-425e-a223-4c2087787010",
-                    "path": "<Mouse>/leftButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "Throw",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "799f9352-8f33-4f47-ac8a-b047729ced55",
                     "path": "<Mouse>/leftButton",
                     "interactions": "",
@@ -348,6 +355,39 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Slot2",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c39d6e84-1b57-4f0a-8e23-94a7d5f2610c",
+                    "path": "<Keyboard>/3",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Slot3",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "74b1c9d8-e603-4a2f-95c7-1d8f0a6e3b52",
+                    "path": "<Keyboard>/4",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Slot4",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a95d20e7-4f3b-48c6-8e1a-c7b264d9f083",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Throw",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

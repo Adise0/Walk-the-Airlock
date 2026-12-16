@@ -26,6 +26,17 @@ namespace WTA.Hauler
         private Guard _guardPrefab;
 
         /// <summary>
+        /// The guards' numbers.
+        /// </summary>
+        [SerializeField]
+        private GuardConfig _config;
+
+        /// <summary>
+        /// Server: the ways around the ship, shared by all guards.
+        /// </summary>
+        private GuardRoutes _routes;
+
+        /// <summary>
         /// Server: the guards of this raid. One that drifted away is gone from the scene.
         /// </summary>
         private readonly List<Guard> _guards = new();
@@ -61,6 +72,7 @@ namespace WTA.Hauler
         /// </summary>
         public override void OnStartServer()
         {
+            _routes = new GuardRoutes(_ship, _config.Height * 0.5f);
             SpawnAll();
         }
 
@@ -78,7 +90,7 @@ namespace WTA.Hauler
                 Vector3 position = ship.InverseTransformPoint(marker.transform.position);
                 Quaternion rotation = Quaternion.Inverse(ship.rotation) * marker.transform.rotation;
                 Guard guard = Instantiate(_guardPrefab);
-                guard.SetPost(_ship, new Pose(position, rotation));
+                guard.SetPost(_ship, new Pose(position, rotation), _routes);
                 guard.Killed += Guard_Killed;
                 _guards.Add(guard);
                 ServerManager.Spawn(guard.NetworkObject, null, gameObject.scene);

@@ -1,11 +1,13 @@
 using UnityEngine;
+using WTA.Bodies;
 
 namespace WTA.Player
 {
     /// <summary>
     /// Walking in artificial gravity, with down set by the gravity zone. The body eases upright
     /// toward minus gravity, faces where the player looks, and controls its velocity sharply on
-    /// the ground and loosely in the air. Jumping only works when grounded. Gravity is applied
+    /// the ground and loosely in the air. On a slope it walks along the slope, so stairs (a ramp to
+    /// the physics) are climbed and descended at walking speed. Jumping only works when grounded. Gravity is applied
     /// every tick, and the ship's felt motion is added too (the ground grip cancels most of it).
     /// Called by <see cref="PlayerMotor"/>. All vectors are ship-local, which is also the proxy's
     /// space (the proxy offset is a translation only, so directions need no conversion).
@@ -25,6 +27,11 @@ namespace WTA.Player
         private const float GroundCheckSlack = 0.08f;
 
         /// <summary>
+        /// Cosine of the steepest slope that can be walked on: 50°.
+        /// </summary>
+        private const float SteepestCosine = 0.64f;
+
+        /// <summary>
         /// Runs one walking tick.
         /// </summary>
         public static void Step(in MotorContext context)
@@ -40,23 +47,27 @@ namespace WTA.Player
             context.Body.SetRotation(Quaternion.LookRotation(facing.sqrMagnitude > 0.0001f ? facing : forward, bodyUp));
 
             Vector3 velocity = context.Body.Velocity + context.Fictitious * delta;
-            bool grounded = Vector3.Dot(velocity, up) <= GroundedRiseTolerance && IsGrounded(context, -up);
+            bool grounded = TryGetGround(context, up, out Vector3 ground) && Vector3.Dot(velocity, ground) <= GroundedRiseTolerance;
 
             float speed = context.Input.Sprint ? tuning.SprintSpeed : tuning.WalkSpeed;
             if (context.Carrying)
                 speed *= tuning.CarryWalkMultiplier;
             Vector2 move = Vector2.ClampMagnitude(context.Input.Move, 1f);
             Vector3 wish = (forward * move.y + right * move.x) * speed;
-            Vector3 horizontal = Vector3.ProjectOnPlane(velocity, up);
-            float acceleration = grounded ? tuning.GroundAcceleration : tuning.AirAcceleration;
-            horizontal = Vector3.MoveTowards(horizontal, wish, acceleration * delta);
+            float fall = context.Gravity.magnitude * delta;
+            if (!grounded)
+            {
+                Vector3 sideways = Vector3.MoveTowards(Vector3.ProjectOnPlane(velocity, up), wish, tuning.AirAcceleration * delta);
+                context.Body.SetVelocity(sideways + up * (Vector3.Dot(velocity, up) - fall));
+                return;
+            }
 
-            float vertical = Vector3.Dot(velocity, up);
-            if (grounded)
-                vertical = context.Input.JumpPressed ? tuning.JumpSpeed : Mathf.Min(vertical, 0f);
-            vertical -= context.Gravity.magnitude * delta;
-
-            context.Body.SetVelocity(horizontal + up * vertical);
+            Vector3 along = Vector3.ProjectOnPlane(wish, ground).normalized * wish.magnitude;
+            Vector3 walk = Vector3.MoveTowards(Vector3.ProjectOnPlane(velocity, ground), along, tuning.GroundAcceleration * delta);
+            if (context.Input.JumpPressed)
+                context.Body.SetVelocity(Vector3.ProjectOnPlane(walk, up) + up * (tuning.JumpSpeed - fall));
+            else
+                context.Body.SetVelocity(walk + ground * (Mathf.Min(Vector3.Dot(velocity, ground), 0f) - fall));
         }
 
         /// <summary>
@@ -72,16 +83,19 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// True if there is ground just below the capsule: a slightly thinner sphere swept down
-        /// from the body's centre, in the body's own physics scene. Sweeps ignore colliders they
-        /// start inside, so the body's own capsule isn't hit.
+        /// True if there is ground just below the capsule, and which way it faces: a slightly
+        /// thinner sphere swept down from the body's centre, in the body's own physics scene.
+        /// Sweeps ignore colliders they start inside, so the body's own capsule isn't hit. Ground
+        /// too steep to walk on, like the edge of a box, holds the body up but counts as level.
         /// </summary>
-        private static bool IsGrounded(in MotorContext context, Vector3 down)
+        private static bool TryGetGround(in MotorContext context, Vector3 up, out Vector3 ground)
         {
             PlayerTuning tuning = context.Tuning;
             float castRadius = tuning.CapsuleRadius * 0.95f;
             float distance = tuning.CapsuleHeight * 0.5f - castRadius + GroundCheckSlack;
-            return context.Body.Scene.SphereCast(context.Body.Body.position, castRadius, down, out _, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            bool found = context.Body.Scene.SphereCast(context.Body.Body.position, castRadius, -up, out RaycastHit hit, distance, BodyLayers.GroundMask, QueryTriggerInteraction.Ignore);
+            ground = found && Vector3.Dot(hit.normal, up) >= SteepestCosine ? hit.normal : up;
+            return found;
         }
     }
 }

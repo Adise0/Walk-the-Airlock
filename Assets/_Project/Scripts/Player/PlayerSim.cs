@@ -26,12 +26,12 @@ namespace WTA.Player
     /// waiting to respawn, or once the raid is over, the body moves without input; otherwise toggle the magboots, update the
     /// frame (poses at the previous tick), turn the look into the body's frame, use what F is on
     /// (<see cref="PlayerInteractor"/>), move with <see cref="PlayerMotor"/>, and drop or throw
-    /// what is carried. While carrying, F with nothing else to use secures the crate to the crew
+    /// what is carried or the tool in hand. While carrying, F with nothing else to use secures the crate to the crew
     /// ship. After the tick: snapshot for drawing, show what is carried
-    /// (<see cref="PlayerCarry"/>) and send the reconcile.
+    /// (<see cref="PlayerCarry"/>, <see cref="PlayerTools"/>) and send the reconcile.
     /// Carrying: the held id is predicted state, so picking up and letting go show at once. The
     /// server does the same to the real crate; if it disagrees (someone else was first), the next
-    /// reconcile corrects the held id.
+    /// reconcile corrects the held id. The tools in the hotbar work the same way.
     /// Spawning: the server picks the first free SpawnPoint on the crew ship and puts its index in
     /// a SyncVar set before the spawn message goes out, so every peer places the body at the same
     /// spot before the first tick.
@@ -63,6 +63,12 @@ namespace WTA.Player
         /// which.
         /// </summary>
         public static event Action<PlayerSim> LeftPlayServer;
+
+        /// <summary>
+        /// Raised once when the player at this computer uses something with F, at once and not only
+        /// when the server has heard of it. For what only opens on their own screen.
+        /// </summary>
+        public static event Action<IInteractable> UsedLocally;
 
         /// <summary>
         /// The player at this computer, or null while there is none.
@@ -139,6 +145,12 @@ namespace WTA.Player
         private PlayerRifle _rifle;
 
         /// <summary>
+        /// The tools.
+        /// </summary>
+        [SerializeField]
+        private PlayerTools _toolView;
+
+        /// <summary>
         /// Index of the crew ship's spawn point this player started at, chosen by the server.
         /// </summary>
         private readonly SyncVar<int> _spawnIndex = new(-1);
@@ -159,14 +171,9 @@ namespace WTA.Player
         private bool _bootsOn;
 
         /// <summary>
-        /// Magboots held a surface last tick.
+        /// What the magboots held on to last tick, in the body's frame.
         /// </summary>
-        private bool _attached;
-
-        /// <summary>
-        /// Which way the surface the magboots held last tick faces, in the body's frame.
-        /// </summary>
-        private Vector3 _surfaceUp;
+        private BootsGrip _grip;
 
         /// <summary>
         /// Health left.
@@ -199,6 +206,16 @@ namespace WTA.Player
         private int _heldId = InteractionQuery.NoTarget;
 
         /// <summary>
+        /// The tools this player has.
+        /// </summary>
+        private ToolBelt _tools = ToolBelt.Empty;
+
+        /// <summary>
+        /// Ticks the throw of the crate or tool in hand has been readied.
+        /// </summary>
+        private int _chargeTicks;
+
+        /// <summary>
         /// The hotbar slot in use.
         /// </summary>
         private HotbarSlot _slot;
@@ -226,6 +243,17 @@ namespace WTA.Player
         private Pose? _securedPose;
 
         /// <summary>
+        /// Where a tool was let go this tick, in the body's frame; null if none was. For showing it
+        /// there; not part of the simulation.
+        /// </summary>
+        private Pose? _toolPose;
+
+        /// <summary>
+        /// Velocity that tool was let go with.
+        /// </summary>
+        private Vector3 _toolVelocity;
+
+        /// <summary>
         /// Set by a respawn outside a replay, so the next post-tick restarts the drawing there
         /// (and, for the owner, the look) instead of blending across the teleport.
         /// </summary>
@@ -240,8 +268,10 @@ namespace WTA.Player
         /// <inheritdoc cref="_bootsOn"/>
         public bool BootsOn => _bootsOn;
 
-        /// <inheritdoc cref="_attached"/>
-        public bool Attached => _attached;
+        /// <summary>
+        /// Magboots held a surface last tick.
+        /// </summary>
+        public bool Attached => _grip.Attached;
 
         /// <inheritdoc cref="_respawnAtTick"/>
         public long RespawnAtTick => _respawnAtTick;
@@ -273,7 +303,7 @@ namespace WTA.Player
         /// <summary>
         /// What interactables may know about this player right now.
         /// </summary>
-        public InteractContext InteractContext => new(ObjectId, _heldId, _body.Frame, _body.Position);
+        public InteractContext InteractContext => new(ObjectId, _heldId, Tool, _tools.GetKinds(), _body.Frame, _body.Position);
 
         /// <inheritdoc cref="_slot"/>
         public HotbarSlot Slot => _slot;
@@ -285,6 +315,20 @@ namespace WTA.Player
         /// True while the rifle is in hand: selected, and the hands aren't full of crate.
         /// </summary>
         public bool IsRifleOut => _slot == HotbarSlot.Rifle && !IsCarrying && !IsOut;
+
+        /// <summary>
+        /// The tool in hand: the selected one, unless the hands are full of crate.
+        /// </summary>
+        public ToolKind Tool => IsCarrying || IsOut ? ToolKind.None : ToolBelt.KindOf(_slot) & _tools.GetKinds();
+
+        /// <inheritdoc cref="_tools"/>
+        public ToolBelt Tools => _tools;
+
+        /// <summary>
+        /// How far the throw of the crate or tool in hand is readied, from 0 to 1. At 1, releasing the button
+        /// throws it.
+        /// </summary>
+        public float ThrowCharge => Mathf.Clamp01(_chargeTicks * (float)TimeManager.TickDelta / _tuning.ThrowChargeSeconds);
 
         /// <summary>
         /// True while carrying something.
@@ -390,13 +434,14 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// The player is leaving: what they carried stays behind where they were. It goes to the
-        /// middle of the body, the one spot sure to be clear of walls.
+        /// The player is leaving: what they carried and their tools stay behind where they were. It
+        /// goes to the middle of the body, the one spot sure to be clear of walls.
         /// </summary>
         public override void OnStopServer()
         {
             if (PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
                 held.ReleaseServer(_body.Frame, new Pose(_body.Position, _body.Rotation), _body.Velocity);
+            DropTools();
         }
 
         /// <summary>
@@ -410,8 +455,12 @@ namespace WTA.Player
             _players.Remove(this);
             TargetRegistry.Unregister(this);
             _heldId = InteractionQuery.NoTarget;
-            if (_body != null)
+            _tools = ToolBelt.Empty;
+            if (_body != null && _body.Body != null)
+            {
                 _carry.ShowHeld(_heldId, _body, _body.Velocity, null);
+                _toolView.Show(_tools, _body, null, _body.Velocity);
+            }
             if (_body != null)
                 ShootableRegistry.Unregister(_body.Body);
             _view.Unbind();
@@ -426,6 +475,7 @@ namespace WTA.Player
         private FrameBody CreateBody()
         {
             FrameBody body = new($"{name}_{ObjectId}_Body", gameObject.scene);
+            body.Body.gameObject.layer = BodyLayers.People;
             CapsuleCollider capsule = body.Body.gameObject.AddComponent<CapsuleCollider>();
             capsule.radius = _tuning.CapsuleRadius;
             capsule.height = _tuning.CapsuleHeight;
@@ -576,7 +626,7 @@ namespace WTA.Player
             if (IsOut || PlayStop.IsStopped)
             {
                 _body.UpdateFrame(previousTick);
-                _mode = PlayerMotor.Step(_body, _body.Rotation, default, _tuning, false, false, ref _attached, ref _surfaceUp, previousTick, delta);
+                _mode = PlayerMotor.Step(_body, _body.Rotation, default, _tuning, false, false, ref _grip, previousTick, delta);
                 return;
             }
 
@@ -588,32 +638,160 @@ namespace WTA.Player
                 _aim = look;
             SelectSlot(input);
             bool wasCarrying = IsCarrying;
+            ToolKind tool = Tool;
             if (state.ContainsCreated())
             {
                 if (IsCarrying && !PlayerInteractor.HasUsableTarget(InteractContext, input, previousTick))
                     StepSecure(look, input, delta, replayed);
                 else
-                    PlayerInteractor.Step(this, InteractContext, input, ref _holdTarget, ref _holdTicks, ref _heldId, previousTick, delta, IsServerStarted);
+                    Use(PlayerInteractor.Step(this, InteractContext, input, ref _holdTarget, ref _holdTicks, previousTick, delta, IsServerStarted), replayed);
             }
-            _mode = PlayerMotor.Step(_body, look, input, _tuning, _bootsOn, IsCarrying, ref _attached, ref _surfaceUp, previousTick, delta);
-            if (wasCarrying && (input.DropPressed || input.ThrowPressed))
-                LetGo(look, input.ThrowPressed, replayed);
+            _mode = PlayerMotor.Step(_body, look, input, _tuning, _bootsOn, IsCarrying, ref _grip, previousTick, delta);
+            bool sameInHand = wasCarrying == IsCarrying && tool == Tool;
+            if (sameInHand && (wasCarrying || tool != ToolKind.None) && state.ContainsCreated())
+                StepLetGo(look, input, delta, replayed);
             else if (input.Fire && IsRifleOut && _rifleCooldown == 0)
                 FireRifle(look, input.SeenTick, previousTick, replayed);
         }
 
         /// <summary>
-        /// Switches the hotbar slot by key or wheel. Not while carrying, as both hands are taken.
+        /// Switches the hotbar slot by key or wheel, passing over the slots of tools the player
+        /// doesn't have. Not while carrying, as both hands are taken.
         /// </summary>
         private void SelectSlot(in PlayerInput input)
         {
             if (IsCarrying)
                 return;
             int count = (int)HotbarSlot.Count;
+            HotbarSlot slot = _slot;
             if (input.SlotKey >= 1 && input.SlotKey <= count)
-                _slot = (HotbarSlot)(input.SlotKey - 1);
+            {
+                slot = (HotbarSlot)(input.SlotKey - 1);
+            }
+            else if (input.SlotStep != 0)
+            {
+                do
+                    slot = (HotbarSlot)(((int)slot + input.SlotStep + count) % count);
+                while (!HasSlot(slot));
+            }
+            if (slot == _slot || !HasSlot(slot))
+                return;
+            _slot = slot;
+            _chargeTicks = 0;
+        }
+
+        /// <summary>
+        /// True if there is something in a hotbar slot: always, except for tools.
+        /// </summary>
+        public bool HasSlot(HotbarSlot slot)
+        {
+            ToolKind kind = ToolBelt.KindOf(slot);
+            return kind == ToolKind.None || (_tools.GetKinds() & kind) != 0;
+        }
+
+        /// <summary>
+        /// Deals with what was just used, or with null if nothing was.
+        /// </summary>
+        private void Use(IInteractable used, bool replayed)
+        {
+            Take(used);
+            if (used != null && IsOwner && !replayed)
+                UsedLocally?.Invoke(used);
+        }
+
+        /// <summary>
+        /// Puts something that was just used in the player's hands, if it is a crate or a tool.
+        /// </summary>
+        private void Take(IInteractable used)
+        {
+            if (used is ITool tool)
+                PutInHand(tool);
+            if (used is not ICarryable)
+                return;
+            _heldId = used.InteractableId;
+            _chargeTicks = 0;
+        }
+
+        /// <summary>
+        /// Server: hands the player a tool from a locker.
+        /// </summary>
+        public void GiveToolServer(ITool tool)
+        {
+            PutInHand(tool);
+        }
+
+        /// <summary>
+        /// Adds a tool to the belt and takes it in hand.
+        /// </summary>
+        private void PutInHand(ITool tool)
+        {
+            _tools.Set(tool.Kind, tool.InteractableId);
+            _slot = ToolBelt.SlotOf(tool.Kind);
+            _chargeTicks = 0;
+        }
+
+        /// <summary>
+        /// Drops the crate or tool in hand, or readies a throw and lets it go on release. Released
+        /// too soon, nothing happens.
+        /// </summary>
+        private void StepLetGo(Quaternion look, in PlayerInput input, float delta, bool replayed)
+        {
+            bool thrown = input.ThrowReleased && _chargeTicks * delta >= _tuning.ThrowChargeSeconds;
+            _chargeTicks = input.ThrowHeld && !input.ThrowReleased ? _chargeTicks + 1 : 0;
+            if (!thrown && !input.DropPressed)
+                return;
+            if (IsCarrying)
+                LetGo(look, thrown, replayed);
             else
-                _slot = (HotbarSlot)(((int)_slot + input.SlotStep + count) % count);
+                LetGoTool(look, thrown, replayed);
+        }
+
+        /// <summary>
+        /// Drops or throws the tool in hand. It leaves with the body's velocity, plus the throw
+        /// speed along the look when thrown.
+        /// </summary>
+        private void LetGoTool(Quaternion look, bool thrown, bool replayed)
+        {
+            ToolKind kind = Tool;
+            if (!PlayerTools.TryGetTool(_tools.Get(kind), out ITool tool))
+                return;
+            Pose pose = _toolView.GetReleasePose(_body, tool, out bool hasRoom);
+            Vector3 velocity = _body.Velocity;
+            if (thrown && hasRoom)
+                velocity += look * Vector3.forward * _tuning.ToolThrowSpeed;
+            if (IsServerStarted)
+                tool.ReleaseServer(_body.Frame, pose, velocity);
+            _tools.Set(kind, InteractionQuery.NoTarget);
+            _slot = HotbarSlot.Hands;
+            _chargeTicks = 0;
+            if (replayed)
+                return;
+            _toolPose = pose;
+            _toolVelocity = velocity;
+        }
+
+        /// <summary>
+        /// The player is out: their tools stay behind where they are, for anyone to pick up.
+        /// </summary>
+        private void DropTools()
+        {
+            foreach (ToolKind kind in ToolBelt.AllKinds)
+            {
+                if (IsServerStarted && PlayerTools.TryGetTool(_tools.Get(kind), out ITool tool))
+                    tool.ReleaseServer(_body.Frame, new Pose(_body.Position, _body.Rotation), _body.Velocity);
+            }
+            ForgetTools();
+        }
+
+        /// <summary>
+        /// Empties the belt, and the hand if a tool was in it.
+        /// </summary>
+        private void ForgetTools()
+        {
+            _tools = ToolBelt.Empty;
+            _chargeTicks = 0;
+            if (!HasSlot(_slot))
+                _slot = HotbarSlot.Hands;
         }
 
         /// <summary>
@@ -679,7 +857,7 @@ namespace WTA.Player
             if (IsServerStarted)
                 held.ReleaseServer(_body.Frame, _carry.GetReleasePose(_body), velocity);
             _heldId = InteractionQuery.NoTarget;
-            _rifleCooldown = ToTicks(_rifle.Config.ReadyDelay);
+            _chargeTicks = 0;
             if (!replayed)
                 _releaseVelocity = velocity;
         }
@@ -711,7 +889,8 @@ namespace WTA.Player
         public void ShowShot(in Shot shot, in ShotHit hit) { }
 
         /// <summary>
-        /// Puts a dead player out of play. What they carried falls out of their hands.
+        /// Puts a dead player out of play. What they carried falls out of their hands, and their
+        /// tools with it.
         /// </summary>
         private void Die(long tick)
         {
@@ -727,10 +906,12 @@ namespace WTA.Player
                 held.ReleaseServer(_body.Frame, drop, _body.Velocity);
             }
             _heldId = InteractionQuery.NoTarget;
+            DropTools();
         }
 
         /// <summary>
-        /// Puts a lost player out of play. What they carried is lost with them.
+        /// Puts a lost player out of play. What they carried is lost with them, and so are their
+        /// tools.
         /// </summary>
         private void BecomeLost(long tick)
         {
@@ -743,6 +924,12 @@ namespace WTA.Player
             if (IsServerStarted && PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
                 held.LoseServer();
             _heldId = InteractionQuery.NoTarget;
+            foreach (ToolKind kind in ToolBelt.AllKinds)
+            {
+                if (IsServerStarted && PlayerTools.TryGetTool(_tools.Get(kind), out ITool tool))
+                    tool.LoseServer();
+            }
+            ForgetTools();
         }
 
         /// <summary>
@@ -752,14 +939,14 @@ namespace WTA.Player
         {
             _respawnAtTick = tick + ToTicks(_tuning.RespawnDelay);
             _respawnIndex = PickSpawnIndex();
-            _attached = false;
+            _grip = default;
             PlayerInteractor.ResetHold(ref _holdTarget, ref _holdTicks);
         }
 
         /// <summary>
         /// Server: gets the player ready for a new raid. They are out until the given tick and then
         /// respawn at the given spawn point, the same way as after getting lost, so clients follow
-        /// by themselves. What they carried is gone: the new raid has its own crates.
+        /// by themselves. What they carried is gone, tools included: the new raid has its own crates.
         /// </summary>
         public void RestartServer(int spawnIndex, long respawnAtTick)
         {
@@ -768,8 +955,9 @@ namespace WTA.Player
             _respawnAtTick = respawnAtTick;
             _respawnIndex = spawnIndex;
             _heldId = InteractionQuery.NoTarget;
+            ForgetTools();
             _bootsOn = false;
-            _attached = false;
+            _grip = default;
             PlayerInteractor.ResetHold(ref _holdTarget, ref _holdTicks);
         }
 
@@ -784,7 +972,7 @@ namespace WTA.Player
             _health = Health.Full(_healthConfig);
             _respawnAtTick = 0;
             _respawnIndex = -1;
-            _attached = false;
+            _grip = default;
             if (!replayed)
                 _respawned = true;
         }
@@ -816,8 +1004,10 @@ namespace WTA.Player
             }
             _view.TakeSnapshot();
             _carry.ShowHeld(_heldId, _body, _releaseVelocity ?? _body.Velocity, _securedPose);
+            _toolView.Show(_tools, _body, _toolPose, _toolPose.HasValue ? _toolVelocity : _body.Velocity);
             _releaseVelocity = null;
             _securedPose = null;
+            _toolPose = null;
             CreateReconcile();
         }
 
@@ -836,14 +1026,15 @@ namespace WTA.Player
                 Rotation = _body.Rotation,
                 Velocity = _body.Velocity,
                 BootsOn = _bootsOn,
-                Attached = _attached,
-                SurfaceUp = _surfaceUp,
+                Grip = _grip,
                 Health = _health,
                 RespawnAtTick = _respawnAtTick,
                 RespawnIndex = _respawnIndex,
                 HoldTarget = _holdTarget,
                 HoldTicks = _holdTicks,
                 HeldId = _heldId,
+                Tools = _tools,
+                ChargeTicks = _chargeTicks,
                 Slot = _slot,
                 RifleCooldown = _rifleCooldown,
             };
@@ -861,14 +1052,15 @@ namespace WTA.Player
             _body.SetFrame(state.Frame);
             _body.Place(state.Position, IsValid(state.Rotation) ? state.Rotation : Quaternion.identity, state.Velocity);
             _bootsOn = state.BootsOn;
-            _attached = state.Attached;
-            _surfaceUp = state.SurfaceUp;
+            _grip = state.Grip;
             _health = state.Health;
             _respawnAtTick = state.RespawnAtTick;
             _respawnIndex = state.RespawnIndex;
             _holdTarget = state.HoldTarget;
             _holdTicks = state.HoldTicks;
             _heldId = state.HeldId;
+            _tools = state.Tools;
+            _chargeTicks = state.ChargeTicks;
             _slot = state.Slot;
             _rifleCooldown = state.RifleCooldown;
         }

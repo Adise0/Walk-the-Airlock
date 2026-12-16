@@ -19,6 +19,16 @@ namespace WTA.Interaction
         public readonly int HeldId;
 
         /// <summary>
+        /// The tool in the user's hand.
+        /// </summary>
+        public readonly ToolKind Tool;
+
+        /// <summary>
+        /// Every tool the user has on them, combined.
+        /// </summary>
+        public readonly ToolKind Tools;
+
+        /// <summary>
         /// The frame the user's body is in: -1 for the world, else a ship id.
         /// </summary>
         public readonly int Frame;
@@ -31,10 +41,12 @@ namespace WTA.Interaction
         /// <summary>
         /// Fills every field.
         /// </summary>
-        public InteractContext(int userId, int heldId, int frame, Vector3 position)
+        public InteractContext(int userId, int heldId, ToolKind tool, ToolKind tools, int frame, Vector3 position)
         {
             UserId = userId;
             HeldId = heldId;
+            Tool = tool;
+            Tools = tools;
             Frame = frame;
             Position = position;
         }

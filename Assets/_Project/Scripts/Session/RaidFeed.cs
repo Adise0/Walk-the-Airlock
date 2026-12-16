@@ -9,7 +9,7 @@ namespace WTA.Session
 {
     /// <summary>
     /// Short messages to the whole crew about what just happened: who joined, left, died, started
-    /// the raid or hacked the door, and lost crates. The server writes them, because only it knows
+    /// the raid or hacked a door, and lost crates. The server writes them, because only it knows
     /// the names; clients show them (<see cref="Received"/>).
     /// Next to <see cref="RaidState"/> in the raid scene, sharing its NetworkObject.
     /// New in the slice.
@@ -30,7 +30,7 @@ namespace WTA.Session
             ServerManager.OnRemoteConnectionState += ServerManager_OnRemoteConnectionState;
             PlayerSim.LeftPlayServer += PlayerSim_LeftPlayServer;
             Crate.LostServer += Crate_LostServer;
-            HackPanel.HackedServer += HackPanel_HackedServer;
+            ShipDoors.HackedServer += ShipDoors_HackedServer;
         }
 
         /// <summary>
@@ -42,7 +42,7 @@ namespace WTA.Session
             ServerManager.OnRemoteConnectionState -= ServerManager_OnRemoteConnectionState;
             PlayerSim.LeftPlayServer -= PlayerSim_LeftPlayServer;
             Crate.LostServer -= Crate_LostServer;
-            HackPanel.HackedServer -= HackPanel_HackedServer;
+            ShipDoors.HackedServer -= ShipDoors_HackedServer;
         }
 
         /// <summary>
@@ -99,11 +99,11 @@ namespace WTA.Session
         }
 
         /// <summary>
-        /// The door opens.
+        /// There is a way into the hauler.
         /// </summary>
-        private void HackPanel_HackedServer(int userId)
+        private void ShipDoors_HackedServer(int userId, HackPanel panel)
         {
-            Announce($"{CrewAuthenticator.NameOf(userId)} hacked the door");
+            Announce($"{CrewAuthenticator.NameOf(userId)} hacked the {panel.DoorName}");
         }
     }
 }

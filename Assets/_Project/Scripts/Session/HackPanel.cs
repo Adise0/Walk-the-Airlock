@@ -1,6 +1,3 @@
-using System;
-using FishNet.Object;
-using FishNet.Object.Synchronizing;
 using UnityEngine;
 using WTA.Core;
 using WTA.Interaction;
@@ -9,53 +6,41 @@ using WTA.Ships;
 namespace WTA.Session
 {
     /// <summary>
-    /// A panel that opens a ship door once hacked: hold F on it long enough. The door stays open
-    /// and the panel is done. For now the hack is only the hold; a minigame could replace it
-    /// without touching the door.
-    /// It owns the networked part of both: the tick the door starts opening, which it passes to
-    /// the <see cref="ShipDoor"/> on every peer, late joiners included.
-    /// It is the interactable only; what players see is the panel on the ship. A scene
-    /// NetworkObject in the raid scene, like <see cref="HelmConsole"/>, because ships themselves
-    /// exist before networking.
-    /// Replaces the spec's breach panel.
+    /// The panel on the hull next to a door to the outside. Until it is hacked, the door doesn't
+    /// open for anyone out there. Two steps, each by holding F with the right tool in hand: take the
+    /// cover off with the wrench, then hack it with the hack kit. After that an airlock door opens
+    /// by itself for everyone, and a cargo door or hatch opens at once and can be worked from here
+    /// like with a switch. It stays hacked until the next raid.
+    /// It is the interactable and the moving cover only; the <see cref="HackStage"/> is kept and
+    /// synced by the ship's <see cref="ShipDoors"/>, which also gives this its id and puts it in the
+    /// registry, since a ship has no network object of its own.
+    /// Sits on the panel in the ship prefab.
+    /// Replaces the spec's breach panel, and the panel of the grey-box hauler.
     /// </summary>
-    public class HackPanel : NetworkBehaviour, IInteractable
+    public class HackPanel : MonoBehaviour, IInteractable
     {
         /// <summary>
-        /// Server: raised when someone hacks a panel, with their id.
+        /// Seconds the cover takes to swing open.
         /// </summary>
-        public static event Action<int> HackedServer;
+        private const float CoverSwingSeconds = 0.5f;
 
         /// <summary>
-        /// The ship the panel is on.
-        /// </summary>
-        [SerializeField]
-        private ShipRoot _ship;
-
-        /// <summary>
-        /// The door it opens.
+        /// The door it is for.
         /// </summary>
         [SerializeField]
         private ShipDoor _door;
 
         /// <summary>
-        /// The point players aim at: a marker on the ship, just in front of the panel and outside
-        /// its collider.
+        /// What it opens, for prompts and messages ("cargo door").
         /// </summary>
         [SerializeField]
-        private Transform _usePoint;
+        private string _doorName = "airlock";
 
         /// <summary>
-        /// The panel's light.
+        /// The point players aim at, ship-local. It must be outside the hull's colliders.
         /// </summary>
         [SerializeField]
-        private Renderer _light;
-
-        /// <summary>
-        /// The light's material once hacked. Until then it keeps the one it has.
-        /// </summary>
-        [SerializeField]
-        private Material _hackedMaterial;
+        private Vector3 _usePoint;
 
         /// <summary>
         /// Furthest it can be used from, in metres.
@@ -64,126 +49,199 @@ namespace WTA.Session
         private float _range = 2f;
 
         /// <summary>
+        /// Seconds F must be held to take the cover off.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _coverSeconds = 2f;
+
+        /// <summary>
         /// Seconds F must be held to hack it.
         /// </summary>
         [SerializeField, Min(0f)]
-        private float _hackSeconds = 4f;
+        private float _hackSeconds = 5f;
 
         /// <summary>
-        /// Seconds between the hack and the door starting to move. Gives every client time to
-        /// learn the tick first, so no one sees the door jump. ASSUMPTION: half a second.
+        /// The cover. It turns around its own pivot.
         /// </summary>
-        [SerializeField, Min(0f)]
-        private float _openDelay = 0.5f;
+        [SerializeField]
+        private Transform _cover;
 
         /// <summary>
-        /// Server tick at which the door starts opening, or <see cref="ShipDoor.NeverOpens"/>.
+        /// The axis the cover turns around, in its own axes.
         /// </summary>
-        private readonly SyncVar<long> _openTick = new(ShipDoor.NeverOpens);
+        [SerializeField]
+        private Vector3 _coverAxis = Vector3.forward;
 
         /// <summary>
-        /// The use point in ship-local space.
+        /// How far it turns, in degrees.
         /// </summary>
-        private Vector3 _framePoint;
+        [SerializeField]
+        private float _coverAngle = 110f;
 
         /// <summary>
-        /// The light's material while the door is locked.
+        /// The panel with the status light.
+        /// </summary>
+        [SerializeField]
+        private Renderer _light;
+
+        /// <summary>
+        /// Which of its materials is the light.
+        /// </summary>
+        [SerializeField, Min(0)]
+        private int _lightSlot;
+
+        /// <summary>
+        /// The light's material once hacked. Until then it keeps the one it has.
+        /// </summary>
+        [SerializeField]
+        private Material _hackedMaterial;
+
+        /// <summary>
+        /// The doors of the ship it is on.
+        /// </summary>
+        private ShipDoors _doors;
+
+        /// <summary>
+        /// The light's material until hacked.
         /// </summary>
         private Material _lockedMaterial;
 
         /// <summary>
-        /// True once someone has hacked it.
+        /// How the cover is turned when on.
         /// </summary>
-        public bool IsHacked => _openTick.Value != ShipDoor.NeverOpens;
+        private Quaternion _coverRest;
+
+        /// <summary>
+        /// How far the cover is drawn open, from 0 to 1.
+        /// </summary>
+        private float _coverShare;
+
+        /// <inheritdoc cref="_door"/>
+        public ShipDoor Door => _door;
+
+        /// <inheritdoc cref="_doorName"/>
+        public string DoorName => _doorName;
+
+        /// <summary>
+        /// How far it is, as far as this peer knows.
+        /// </summary>
+        public HackStage Stage { get; private set; }
 
         /// <inheritdoc/>
-        public int InteractableId => ObjectId;
+        public int InteractableId { get; private set; } = InteractionQuery.NoTarget;
 
         /// <inheritdoc/>
-        public int Frame => _ship.ShipId;
+        public int Frame => _doors.Ship.ShipId;
 
         /// <inheritdoc/>
-        public Vector3 FramePoint => _framePoint;
+        public Vector3 FramePoint => _usePoint;
 
         /// <inheritdoc/>
         public float Range => _range;
 
         /// <inheritdoc/>
-        public float HoldSeconds => _hackSeconds;
+        public float HoldSeconds => Stage == HackStage.Covered ? _coverSeconds : Stage == HackStage.Uncovered ? _hackSeconds : 0f;
 
         /// <inheritdoc/>
-        public string Prompt => "Hack the door";
+        public string Prompt => Stage switch
+        {
+            HackStage.Covered => "Take the cover off",
+            HackStage.Uncovered => $"Hack the {_doorName}",
+            _ => $"{(_door.IsOpen && !_door.IsAutomatic ? "Close" : "Open")} the {_doorName}",
+        };
 
         /// <summary>
-        /// Works out the use point and listens to the SyncVar.
+        /// Notes how the cover and the light are before anything happens.
         /// </summary>
         private void Awake()
         {
-            _framePoint = _ship.transform.InverseTransformPoint(_usePoint.position);
-            _lockedMaterial = _light.sharedMaterial;
-            _openTick.OnChange += OpenTick_OnChange;
+            _coverRest = _cover.localRotation;
+            _lockedMaterial = _light.sharedMaterials[_lightSlot];
         }
 
         /// <summary>
-        /// Stops listening to the SyncVar.
+        /// Ties it to the ship's doors under an id that is the same on every peer.
         /// </summary>
-        private void OnDestroy()
+        public void Bind(ShipDoors doors, int id)
         {
-            _openTick.OnChange -= OpenTick_OnChange;
+            _doors = doors;
+            InteractableId = id;
         }
 
         /// <summary>
-        /// Becomes usable, on every peer.
+        /// Sets the stage, on every peer, and turns the light.
         /// </summary>
-        public override void OnStartNetwork()
+        public void SetStage(HackStage stage)
         {
-            InteractableRegistry.Register(this);
+            Stage = stage;
+            Material[] materials = _light.sharedMaterials;
+            materials[_lightSlot] = stage == HackStage.Hacked ? _hackedMaterial : _lockedMaterial;
+            _light.sharedMaterials = materials;
         }
 
         /// <summary>
-        /// Stops being usable.
-        /// </summary>
-        public override void OnStopNetwork()
-        {
-            InteractableRegistry.Unregister(this);
-        }
-
-        /// <summary>
-        /// Usable until hacked.
+        /// Usable during the raid, with the tool for this stage in hand. Once hacked, an airlock
+        /// needs no more using; the others work like a switch.
         /// </summary>
         public bool CanUse(in InteractContext context, out string blockedReason)
         {
-            blockedReason = IsHacked ? "Already hacked" : null;
+            if (_doors.IsLocked(_door))
+                blockedReason = "Locked until the raid starts";
+            else if (Stage == HackStage.Covered)
+                blockedReason = AskFor(ToolKind.Wrench, "wrench", context);
+            else if (Stage == HackStage.Uncovered)
+                blockedReason = AskFor(ToolKind.HackKit, "hack kit", context);
+            else if (_door.IsAutomatic)
+                blockedReason = "Hacked, it opens by itself";
+            else
+                blockedReason = _door.IsOpen && !_door.CanClose(SimClock.SimTick - 1) ? "Something is in the way" : null;
             return blockedReason == null;
         }
 
         /// <summary>
-        /// The hack is done: sets the tick the door starts opening.
+        /// Moves on to the next stage, or works the door.
         /// </summary>
         public void OnUseServer(IInteractor user)
         {
-            if (IsHacked)
+            _doors.UsePanelServer(this, user.InteractorId);
+        }
+
+        /// <summary>
+        /// Null if the user has a tool in hand, and else what to do about it.
+        /// </summary>
+        private static string AskFor(ToolKind kind, string toolName, in InteractContext context)
+        {
+            if (context.Tool == kind)
+                return null;
+            if (context.HeldId != InteractionQuery.NoTarget)
+                return "Your hands are full";
+            return (context.Tools & kind) != 0 ? $"Take out your {toolName}" : $"Needs a {toolName}";
+        }
+
+        /// <summary>
+        /// Swings the cover open or shut.
+        /// </summary>
+        private void LateUpdate()
+        {
+            float share = Mathf.MoveTowards(_coverShare, Stage == HackStage.Covered ? 0f : 1f, Time.deltaTime / CoverSwingSeconds);
+            if (share == _coverShare)
                 return;
-            _openTick.Value = SimClock.SimTick + (long)Math.Ceiling(_openDelay / SimClock.TickDelta);
-            HackedServer?.Invoke(user.InteractorId);
+            _coverShare = share;
+            _cover.localRotation = _coverRest * Quaternion.AngleAxis(_coverAngle * Mathf.SmoothStep(0f, 1f, share), _coverAxis);
         }
 
         /// <summary>
-        /// Server: shuts and locks the door again, for a new raid.
+        /// Draws the use point and a line to the door, when selected.
         /// </summary>
-        public void LockServer()
+        private void OnDrawGizmosSelected()
         {
-            _openTick.Value = ShipDoor.NeverOpens;
-        }
-
-        /// <summary>
-        /// Passes the tick to the door and turns the light. Runs on the server when it sets the
-        /// value and on clients when it arrives, including for late joiners.
-        /// </summary>
-        private void OpenTick_OnChange(long previous, long next, bool asServer)
-        {
-            _door.SetOpenTick(next);
-            _light.sharedMaterial = next == ShipDoor.NeverOpens ? _lockedMaterial : _hackedMaterial;
+            ShipRoot ship = GetComponentInParent<ShipRoot>();
+            if (ship == null)
+                return;
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireSphere(ship.transform.TransformPoint(_usePoint), 0.1f);
+            if (_door != null)
+                Gizmos.DrawLine(transform.position, _door.transform.position);
         }
     }
 }

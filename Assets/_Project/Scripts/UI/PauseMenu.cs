@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using WTA.Core;
 using WTA.Player;
 using WTA.Session;
 
@@ -70,7 +71,7 @@ namespace WTA.UI
                 SetShown(false);
                 return;
             }
-            if (!_input.Gameplay.Pause.WasPressedThisFrame())
+            if (!_input.Gameplay.Pause.WasPressedThisFrame() || (!IsShown && MenuGate.IsEscapeTaken))
                 return;
             if (_controls.IsShown)
                 _controls.Close();

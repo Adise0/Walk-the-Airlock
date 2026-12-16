@@ -6,8 +6,10 @@ namespace WTA.Hauler
 {
     /// <summary>
     /// Moves a guard's body for one tick. In gravity it walks. Without gravity its boots, which are
-    /// always on, hold it to the hull, and it walks on any side of it, over edges too. Knocked off,
-    /// it flies slowly back to the hull. It never jumps.
+    /// always on, hold it to the hull. There it goes straight to the next point of its route, feet to
+    /// the hull: <see cref="GuardRoutes"/> made sure that the hull stays near and nothing is in the
+    /// way, so edges, ribs and doorways need no climbing. Knocked off, it flies slowly back to the
+    /// hull. It never jumps.
     /// It uses the same surface search as the players' magboots
     /// (<see cref="ShipZones.TryGetSurface"/>), but is a motor of its own: guards have no input,
     /// aren't predicted, and need far less than players do.
@@ -27,11 +29,6 @@ namespace WTA.Hauler
         private const float Clearance = 0.02f;
 
         /// <summary>
-        /// How close to a wall, beyond touching it, walking into it climbs it, in metres.
-        /// </summary>
-        private const float WallClimbGap = 0.15f;
-
-        /// <summary>
         /// How fast a height error on boots turns into speed toward or off the hull, per second.
         /// </summary>
         private const float HeightCorrection = 10f;
@@ -45,6 +42,11 @@ namespace WTA.Hauler
         /// How far below the feet the ground check reaches, in metres.
         /// </summary>
         private const float GroundSlack = 0.08f;
+
+        /// <summary>
+        /// Cosine of the steepest slope it can walk on: 50°, like the players.
+        /// </summary>
+        private const float SteepestCosine = 0.64f;
 
         /// <summary>
         /// How far a drifting guard looks for hull to return to, in metres.
@@ -63,6 +65,17 @@ namespace WTA.Hauler
         private const float TurnDistance = 0.3f;
 
         /// <summary>
+        /// How far ahead it looks for gravity on its way in, in metres.
+        /// </summary>
+        private const float UpAheadDistance = 2.5f;
+
+        /// <summary>
+        /// Share of the body's width that needs room, along all its length, before it turns another
+        /// way up.
+        /// </summary>
+        private const float TurnRoom = 0.75f;
+
+        /// <summary>
         /// The ship the guard belongs to.
         /// </summary>
         private readonly ShipRoot _ship;
@@ -71,6 +84,11 @@ namespace WTA.Hauler
         /// Guard numbers.
         /// </summary>
         private readonly GuardConfig _config;
+
+        /// <summary>
+        /// Whatever is in the way of turning. Only whether there is something matters.
+        /// </summary>
+        private readonly Collider[] _overlaps = new Collider[1];
 
         /// <summary>
         /// Which way the surface stood on faces, ship-local. Zero while drifting.
@@ -106,12 +124,20 @@ namespace WTA.Hauler
                 Walk(body, goal, lookAt, gravity, delta);
                 return;
             }
-            float reach = _config.Height * 0.5f + BootReach;
-            Vector3 push = goal.HasValue ? (goal.Value - body.Position).normalized : Vector3.zero;
-            if (_ship.Zones.TryGetSurface(body.Position, reach, _surfaceUp, push, _config.Radius + WallClimbGap, out Vector3 up, out float distance))
+            SurfaceQuery query = new()
             {
-                _surfaceUp = up;
-                WalkOnHull(body, goal, lookAt, distance, delta);
+                Point = body.Position,
+                Reach = _config.Height * 0.5f + BootReach,
+                Standing = body.Rotation * Vector3.up * (_config.Height * 0.5f - _config.Radius),
+                CurrentUp = _surfaceUp,
+            };
+            if (_ship.Zones.TryGetSurface(query, out Vector3 up, out float distance, out _))
+            {
+                if (TryGetUpAhead(body, goal, out Vector3 upAhead))
+                    _surfaceUp = upAhead;
+                else if (_surfaceUp == Vector3.zero || HasRoomFor(body, up))
+                    _surfaceUp = up;
+                WalkOnHull(body, goal, lookAt, up, distance, delta);
                 return;
             }
             _surfaceUp = Vector3.zero;
@@ -119,48 +145,77 @@ namespace WTA.Hauler
         }
 
         /// <summary>
-        /// Walks on a deck, falling if there is none below.
+        /// Walks on a deck or a stair, falling if there is none below. On a slope it walks along the
+        /// slope, or it would fly off at the top and bump down.
         /// </summary>
         private void Walk(FrameBody body, Vector3? goal, Vector3 lookAt, Vector3 gravity, float delta)
         {
             Vector3 up = _surfaceUp;
             Turn(body, up, lookAt, delta);
-            float fall = Vector3.Dot(body.Velocity, up);
-            if (IsGrounded(body, -up))
+            bool grounded = TryGetGround(body, up, out Vector3 ground);
+            float fall = Vector3.Dot(body.Velocity, ground);
+            if (grounded)
                 fall = Mathf.Min(fall, 0f);
             fall -= gravity.magnitude * delta;
-            body.SetVelocity(Sideways(body, goal, up, delta) + up * fall);
+            body.SetVelocity(Sideways(body, goal, up, ground, delta) + ground * fall);
         }
 
         /// <summary>
-        /// Walks on the hull, hovering just off it like the players do on magboots. While still
-        /// turning over an edge the body reaches less far down, so it may come closer.
+        /// Goes straight to the goal along the hull, kept off it by at least standing height, or
+        /// stands, hovering just off it like the players do on magboots. While still turning over an
+        /// edge the body reaches less far down, so it may come closer. <paramref name="away"/> leads
+        /// from the hull to the body.
         /// </summary>
-        private void WalkOnHull(FrameBody body, Vector3? goal, Vector3 lookAt, float distance, float delta)
+        private void WalkOnHull(FrameBody body, Vector3? goal, Vector3 lookAt, Vector3 away, float distance, float delta)
         {
-            Vector3 up = _surfaceUp;
-            Turn(body, up, lookAt, delta);
-            float upright = Mathf.Abs(Vector3.Dot(body.Rotation * Vector3.up, up));
+            Turn(body, _surfaceUp, lookAt, delta);
+            float upright = Mathf.Abs(Vector3.Dot(body.Rotation * Vector3.up, away));
             float standing = _config.Radius + (_config.Height * 0.5f - _config.Radius) * upright + Clearance;
-            float wanted = Mathf.Clamp((standing - distance) * HeightCorrection, -MaxHeightSpeed, MaxHeightSpeed);
-            float rise = Mathf.MoveTowards(Vector3.Dot(body.Velocity, up), wanted, _config.Acceleration * delta);
-            body.SetVelocity(Sideways(body, goal, up, delta) + up * rise);
+            float height = Mathf.Clamp((standing - distance) * HeightCorrection, -MaxHeightSpeed, MaxHeightSpeed);
+            Vector3 wish = away * height;
+            if (goal.HasValue && Vector3.Distance(goal.Value, body.Position) > ArrivedDistance)
+                wish = (goal.Value - body.Position).normalized * _config.WalkSpeed + away * Mathf.Max(0f, height);
+            body.SetVelocity(Vector3.MoveTowards(body.Velocity, wish, _config.Acceleration * delta));
         }
 
         /// <summary>
-        /// The velocity along the surface, brought closer to the wanted one. With the goal straight
-        /// above or below it stands still.
+        /// Which way is up a little further along the way, if there is gravity there: going inside, a
+        /// guard turns upright before it is in the doorway, which may be too narrow for that.
         /// </summary>
-        private Vector3 Sideways(FrameBody body, Vector3? goal, Vector3 up, float delta)
+        private bool TryGetUpAhead(FrameBody body, Vector3? goal, out Vector3 up)
+        {
+            up = Vector3.zero;
+            if (!goal.HasValue)
+                return false;
+            up = -_ship.Zones.GetGravity(Vector3.MoveTowards(body.Position, goal.Value, UpAheadDistance)).normalized;
+            return up != Vector3.zero;
+        }
+
+        /// <summary>
+        /// True if the body could stand this way up where it is. In a narrow doorway it can't turn
+        /// its feet to the side.
+        /// </summary>
+        private bool HasRoomFor(FrameBody body, Vector3 up)
+        {
+            Vector3 half = up * (_config.Height * 0.5f - _config.Radius);
+            Vector3 centre = body.Body.position;
+            return body.Scene.OverlapCapsule(centre - half, centre + half, _config.Radius * TurnRoom, _overlaps, BodyLayers.GroundMask & ~BodyLayers.PeopleMask, QueryTriggerInteraction.Ignore) == 0;
+        }
+
+        /// <summary>
+        /// The velocity along the ground, which faces <paramref name="ground"/>, brought closer to
+        /// the wanted one. With the goal straight above or below it stands still.
+        /// </summary>
+        private Vector3 Sideways(FrameBody body, Vector3? goal, Vector3 up, Vector3 ground, float delta)
         {
             Vector3 wish = Vector3.zero;
             if (goal.HasValue)
             {
                 Vector3 across = Vector3.ProjectOnPlane(goal.Value - body.Position, up);
                 if (across.magnitude > ArrivedDistance)
-                    wish = across.normalized * _config.WalkSpeed;
+                    wish = Vector3.ProjectOnPlane(across, ground).normalized * _config.WalkSpeed;
             }
-            return Vector3.MoveTowards(Vector3.ProjectOnPlane(body.Velocity, up), wish, _config.Acceleration * delta);
+            return Vector3.MoveTowards(Vector3.ProjectOnPlane(body.Velocity, ground), wish, _config.Acceleration * delta);
         }
 
         /// <summary>
@@ -183,7 +238,7 @@ namespace WTA.Hauler
         private void DriftToHull(FrameBody body, float delta)
         {
             Vector3 way = _ship.HullBounds.center - body.Position;
-            if (_ship.Zones.TryGetSurface(body.Position, DriftReach, Vector3.zero, Vector3.zero, 0f, out Vector3 up, out _))
+            if (_ship.Zones.TryGetNearestSurface(body.Position, DriftReach, out Vector3 up, out _))
                 way = -up;
             body.SetVelocity(Vector3.MoveTowards(body.Velocity, way.normalized * _config.DriftSpeed, _config.DriftAcceleration * delta));
         }
@@ -205,14 +260,17 @@ namespace WTA.Hauler
         }
 
         /// <summary>
-        /// True if there is something to stand on just below the feet. The sweep starts inside the
-        /// guard's own capsule, which sweeps ignore.
+        /// True if there is something to stand on just below the feet, and which way it faces. The
+        /// sweep starts inside the guard's own capsule, which sweeps ignore. Ground too steep to walk
+        /// on, like an edge, counts as level.
         /// </summary>
-        private bool IsGrounded(FrameBody body, Vector3 down)
+        private bool TryGetGround(FrameBody body, Vector3 up, out Vector3 ground)
         {
             float radius = _config.Radius * 0.95f;
             float distance = _config.Height * 0.5f - radius + GroundSlack;
-            return body.Scene.SphereCast(body.Body.position, radius, down, out _, distance, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            bool found = body.Scene.SphereCast(body.Body.position, radius, -up, out RaycastHit hit, distance, BodyLayers.GroundMask, QueryTriggerInteraction.Ignore);
+            ground = found && Vector3.Dot(hit.normal, up) >= SteepestCosine ? hit.normal : up;
+            return found;
         }
     }
 }
