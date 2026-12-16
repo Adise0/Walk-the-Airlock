@@ -49,6 +49,23 @@ namespace WTA.Bodies
         public Vector3 Spin;
 
         /// <summary>
+        /// A body's state in the frame it is in. It must be the result of this tick.
+        /// </summary>
+        public static BodySnapshot Of(FrameBody body, long tick)
+        {
+            return new BodySnapshot
+            {
+                Tick = tick,
+                Ship = body.Frame,
+                Aboard = body.Ship != null,
+                Position = body.Position,
+                Rotation = body.Rotation,
+                Velocity = body.Velocity,
+                Spin = body.Body.angularVelocity,
+            };
+        }
+
+        /// <summary>
         /// The same state relative to another frame: a ship, or the world.
         /// </summary>
         public BodySnapshot InFrame(int frame)

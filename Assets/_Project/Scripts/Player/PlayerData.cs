@@ -84,6 +84,12 @@ namespace WTA.Player
         public bool Fire;
 
         /// <summary>
+        /// When firing: the server tick the owner saw guards at, so the server can check the shot
+        /// against the same moment. Otherwise 0.
+        /// </summary>
+        public double SeenTick;
+
+        /// <summary>
         /// Number of the hotbar key pressed since the last tick, from 1, or 0 for none.
         /// </summary>
         public byte SlotKey;

@@ -1,7 +1,7 @@
 namespace WTA.Combat
 {
     /// <summary>
-    /// Something that reacts to being shot: crates and players, later guards.
+    /// Something that reacts to being shot: crates, players and guards.
     /// Anything else with a collider just stops the shot.
     /// Implementations add their body to <see cref="ShootableRegistry"/>.
     /// New in the slice: the PoC's only weapons were the fighters'.

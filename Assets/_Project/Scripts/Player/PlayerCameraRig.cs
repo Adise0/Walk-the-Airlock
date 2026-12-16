@@ -16,7 +16,7 @@ namespace WTA.Player
     public class PlayerCameraRig : MonoBehaviour
     {
         /// <summary>
-        /// Eye height and field of view.
+        /// Eye height, field of view and near clip distance.
         /// </summary>
         [SerializeField]
         private PlayerTuning _tuning;
@@ -51,7 +51,10 @@ namespace WTA.Player
         {
             _camera = Camera.main;
             if (_camera != null)
+            {
                 _camera.fieldOfView = _tuning.FieldOfView;
+                _camera.nearClipPlane = _tuning.NearClip;
+            }
             SetShadowsOnly(true);
             _view.Drawn += View_Drawn;
         }

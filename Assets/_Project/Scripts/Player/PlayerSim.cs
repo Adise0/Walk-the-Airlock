@@ -46,7 +46,7 @@ namespace WTA.Player
     /// On the player prefab, spawned by the Session layer's PlayerSpawner.
     /// Replaces the PoC's ShipPlayer (minus seats, helm and fighters).
     /// </summary>
-    public class PlayerSim : NetworkBehaviour, IInteractor, IShootable
+    public class PlayerSim : NetworkBehaviour, IInteractor, IShootable, ITarget
     {
         /// <summary>
         /// A spawn point counts as taken if another player's body is this close, in metres.
@@ -244,6 +244,12 @@ namespace WTA.Player
         /// <inheritdoc/>
         public int InteractorId => ObjectId;
 
+        /// <inheritdoc/>
+        public int TargetId => ObjectId;
+
+        /// <inheritdoc/>
+        public bool CanBeTargeted => !IsOut && _body != null;
+
         /// <summary>
         /// What interactables may know about this player right now.
         /// </summary>
@@ -279,6 +285,7 @@ namespace WTA.Player
             _health = Health.Full(_healthConfig);
             _players.Add(this);
             ShootableRegistry.Register(_body.Body, this);
+            TargetRegistry.Register(this);
             TimeManager.OnTick += TimeManager_OnTick;
             TimeManager.OnPostTick += TimeManager_OnPostTick;
             PredictionManager.OnPostReconcile += PredictionManager_OnPostReconcile;
@@ -378,6 +385,7 @@ namespace WTA.Player
             TimeManager.OnPostTick -= TimeManager_OnPostTick;
             PredictionManager.OnPostReconcile -= PredictionManager_OnPostReconcile;
             _players.Remove(this);
+            TargetRegistry.Unregister(this);
             _heldId = InteractionQuery.NoTarget;
             if (_body != null)
                 _carry.ShowHeld(_heldId, _body, _body.Velocity, null);
@@ -510,7 +518,10 @@ namespace WTA.Player
         {
             if (!IsOwner || !_input.enabled)
                 return default;
-            return _input.Consume(_look.LookRotation, _look.LookFrame, _targeting.TargetId);
+            PlayerInput input = _input.Consume(_look.LookRotation, _look.LookFrame, _targeting.TargetId);
+            if (input.Fire)
+                input.SeenTick = LooseBodySync.ShownTick;
+            return input;
         }
 
         /// <summary>
@@ -565,7 +576,7 @@ namespace WTA.Player
             if (wasCarrying && (input.DropPressed || input.ThrowPressed))
                 LetGo(look, input.ThrowPressed, replayed);
             else if (input.Fire && IsRifleOut && _rifleCooldown == 0)
-                FireRifle(look, previousTick, replayed);
+                FireRifle(look, input.SeenTick, previousTick, replayed);
         }
 
         /// <summary>
@@ -586,12 +597,12 @@ namespace WTA.Player
         /// Fires one shot and starts the wait for the next. Floating, it pushes the player back.
         /// Replays repeat the push but not the shot.
         /// </summary>
-        private void FireRifle(Quaternion look, long previousTick, bool replayed)
+        private void FireRifle(Quaternion look, double seenTick, long previousTick, bool replayed)
         {
             RifleConfig config = _rifle.Config;
             _rifleCooldown = ToTicks(1f / config.ShotsPerSecond);
             if (!replayed)
-                _rifle.Fire(_body, look, previousTick);
+                _rifle.Fire(_body, look, previousTick, seenTick);
             if (_mode == MoveMode.Float)
                 _body.SetVelocity(_body.Velocity - look * Vector3.forward * config.Recoil);
         }

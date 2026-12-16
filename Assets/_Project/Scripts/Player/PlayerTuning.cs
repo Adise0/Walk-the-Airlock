@@ -128,6 +128,14 @@ namespace WTA.Player
         private float _fieldOfView = 85f;
 
         /// <summary>
+        /// Distance from the eyes at which the camera starts drawing, in metres. Must stay well
+        /// under the 0.2 m the eyes can get to a wall or another player, or the camera sees through
+        /// them.
+        /// </summary>
+        [SerializeField, Range(0.01f, 0.1f)]
+        private float _nearClip = 0.05f;
+
+        /// <summary>
         /// Walking speed multiplier while carrying a crate.
         /// </summary>
         [Header("Carrying")]
@@ -232,6 +240,9 @@ namespace WTA.Player
 
         /// <inheritdoc cref="_fieldOfView"/>
         public float FieldOfView => _fieldOfView;
+
+        /// <inheritdoc cref="_nearClip"/>
+        public float NearClip => _nearClip;
 
         /// <inheritdoc cref="_carryWalkMultiplier"/>
         public float CarryWalkMultiplier => _carryWalkMultiplier;

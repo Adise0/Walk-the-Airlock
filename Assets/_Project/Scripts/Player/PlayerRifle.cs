@@ -112,14 +112,14 @@ namespace WTA.Player
         /// <summary>
         /// Fires one shot from the eyes along the look (in the body's frame). On the server it hits
         /// for real; on the owner's client it only shows. <paramref name="tick"/> is the tick whose
-        /// result the bodies hold.
+        /// result the bodies hold, <paramref name="seenTick"/> the one the owner saw guards at.
         /// </summary>
-        public void Fire(FrameBody body, Quaternion look, long tick)
+        public void Fire(FrameBody body, Quaternion look, long tick, double seenTick)
         {
             if (!IsServerStarted && !IsOwner)
                 return;
             Vector3 eye = body.Position + body.Rotation * Vector3.up * _tuning.EyeHeight;
-            ShotHit hit = ShotQuery.Cast(body.Frame, eye, look * Vector3.forward, _config.Range, tick, body.Body);
+            ShotHit hit = ShotQuery.Cast(body.Frame, eye, look * Vector3.forward, _config.Range, tick, body.Body, IsServerStarted ? seenTick : 0d);
             ShowShot(hit.Frame, hit.Point);
             bool hitTarget = ShootableRegistry.TryGet(hit.Body, out IShootable target);
             if (target is PlayerSim && !_config.FriendlyFire)

@@ -15,3 +15,4 @@ MonoBehaviour:
   _prefabs:
   - {fileID: 8190112964745117023, guid: e0e1c81e6654a904c9b5b013d45ebeb2, type: 3}
   - {fileID: 1113579726622345118, guid: 0bbcaf1e7caec6d46a3b6a8c1da765c5, type: 3}
+  - {fileID: 999345145602995111, guid: 6ae19f81b610b244c804d2a6770b1ef4, type: 3}

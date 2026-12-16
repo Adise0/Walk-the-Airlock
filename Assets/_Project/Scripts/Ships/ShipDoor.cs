@@ -85,6 +85,11 @@ namespace WTA.Ships
         private float _colliderOpenness;
 
         /// <summary>
+        /// True once someone has opened it, even if it hasn't begun to move.
+        /// </summary>
+        public bool IsOpened => _openTick != NeverOpens;
+
+        /// <summary>
         /// Remembers the closed positions and hooks into the ship's physics step.
         /// </summary>
         private void Awake()

@@ -8,7 +8,7 @@ using WTA.Ships;
 namespace WTA.Bodies
 {
     /// <summary>
-    /// Shows a body that only the server simulates (a crate, later a guard) on every client.
+    /// Shows a body that only the server simulates (a crate, a guard) on every client.
     /// Server: after every second tick, sends the body's pose as a <see cref="BodySnapshot"/>.
     /// They go unreliably, because the next one replaces a lost one.
     /// Client: keeps the received snapshots in a short buffer and plays them back a few ticks
@@ -23,6 +23,7 @@ namespace WTA.Bodies
     /// tick, so a snapshot is compared with that same tick, not with the present, and only a real
     /// difference is corrected, a bit at a time. Once both lie still, playback takes over.
     /// Replays step the physics again for the players, so a predicted body is frozen during them.
+    /// Guards have that switched off: the client can't know what they will do next.
     /// Fixed: <see cref="Fix"/> pins the body in place on this peer, with nothing sent or played
     /// back. The owning component makes sure every peer does it.
     /// The owning component creates the body and calls <see cref="Bind"/>; the body must start
@@ -114,6 +115,13 @@ namespace WTA.Bodies
         /// Every loose body on this peer.
         /// </summary>
         private static readonly List<LooseBodySync> _all = new();
+
+        /// <summary>
+        /// Clients may simulate this body themselves after a throw or a shot. Off for bodies that
+        /// move on their own.
+        /// </summary>
+        [SerializeField]
+        private bool _canPredict = true;
 
         /// <summary>
         /// Client: received snapshots, oldest first. The first is the one being blended from.
@@ -216,6 +224,13 @@ namespace WTA.Bodies
         /// </summary>
         private Quaternion _handoverRotation = Quaternion.identity;
 
+        /// <summary>
+        /// Client: the server tick that loose bodies were last shown at, or 0 if none were. It is
+        /// the same for all of them, give or take a fraction of a tick. Sent along with shots, so
+        /// the server knows what the shooter saw.
+        /// </summary>
+        public static double ShownTick { get; private set; }
+
         /// <inheritdoc cref="_fixed"/>
         public bool IsFixed => _fixed;
 
@@ -278,11 +293,12 @@ namespace WTA.Bodies
         /// <summary>
         /// Client: simulates the body here from now on, with how it was moving, along with loose
         /// bodies next to it. Does nothing more if it already is. False if it can't be: on the
-        /// server, or while the body is carried, fixed or not shown yet.
+        /// server, or while the body is carried, fixed or not shown yet, or if
+        /// it is a kind that never is.
         /// </summary>
         public bool Predict()
         {
-            if (IsServerStarted || _body == null || !_shown || _suspended || _fixed)
+            if (!_canPredict || IsServerStarted || _body == null || !_shown || _suspended || _fixed)
                 return false;
             _settled = false;
             if (_predicting)
@@ -529,7 +545,7 @@ namespace WTA.Bodies
         /// </summary>
         private void BeginHandover(BodySnapshot pose)
         {
-            BodySnapshot current = CaptureState(SimClock.SimTick - 1).InFrame(pose.Ship);
+            BodySnapshot current = BodySnapshot.Of(_body, SimClock.SimTick - 1).InFrame(pose.Ship);
             StopPredicting();
             _handoverPosition = current.Position - pose.Position;
             _handoverRotation = current.Rotation * Quaternion.Inverse(pose.Rotation);
@@ -573,26 +589,9 @@ namespace WTA.Bodies
         /// </summary>
         private void RememberState()
         {
-            _history.Add(CaptureState(SimClock.SimTick));
+            _history.Add(BodySnapshot.Of(_body, SimClock.SimTick));
             if (_history.Count > HistoryTicks)
                 _history.RemoveAt(0);
-        }
-
-        /// <summary>
-        /// The body's state, which must be the result of this tick, in the frame it is in.
-        /// </summary>
-        private BodySnapshot CaptureState(long tick)
-        {
-            return new BodySnapshot
-            {
-                Tick = tick,
-                Ship = _body.Frame,
-                Aboard = _body.Ship != null,
-                Position = _body.Position,
-                Rotation = _body.Rotation,
-                Velocity = _body.Velocity,
-                Spin = _body.Body.angularVelocity,
-            };
         }
 
         /// <summary>
@@ -601,7 +600,7 @@ namespace WTA.Bodies
         /// </summary>
         private BodySnapshot CaptureSnapshot(long tick)
         {
-            BodySnapshot state = CaptureState(tick);
+            BodySnapshot state = BodySnapshot.Of(_body, tick);
             if (!state.Aboard && ShipRegistry.TryGetNearest(state.Position, tick, out ShipRoot nearest, out _))
                 return state.InFrame(nearest.ShipId);
             return state;
@@ -637,6 +636,7 @@ namespace WTA.Bodies
             double error = _buffer[^1].Tick - PlaybackDelay - _playbackTick;
             bool jump = error > MaxPlaybackError || error < -MaxPlaybackError;
             _playbackTick += jump ? error : error * PlaybackCorrection;
+            ShownTick = _playbackTick;
             while (_buffer.Count > 1 && _buffer[1].Tick <= _playbackTick)
                 _buffer.RemoveAt(0);
         }

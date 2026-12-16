@@ -182,6 +182,20 @@ namespace WTA.Ships
         }
 
         /// <summary>
+        /// True if a ship-local point is inside the ship, not just near its hull. With a
+        /// <paramref name="margin"/>, also if it is that close to the inside.
+        /// </summary>
+        public bool IsInside(Vector3 shipLocal, float margin = 0f)
+        {
+            foreach (InteriorVolume interior in _interiors)
+            {
+                if (interior.Contains(shipLocal, margin))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// The artificial gravity at a ship-local point, as a ship-local acceleration. Zero
         /// outside every gravity zone.
         /// </summary>
@@ -326,6 +340,23 @@ namespace WTA.Ships
             Vector3 origin = _proxy.ToProxy(from);
             Vector3 path = _proxy.ToProxy(to) - origin;
             int count = _proxy.PhysicsScene.Raycast(origin, path.normalized, _hits, path.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (_proxy.IsHullCollider(_hits[i].collider))
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// True if a ball of this radius can go straight from one ship-local point to another
+        /// without touching hull. Bodies don't block.
+        /// </summary>
+        public bool HasClearPath(Vector3 from, Vector3 to, float radius)
+        {
+            Vector3 origin = _proxy.ToProxy(from);
+            Vector3 path = _proxy.ToProxy(to) - origin;
+            int count = _proxy.PhysicsScene.SphereCast(origin, radius, path.normalized, _hits, path.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (_proxy.IsHullCollider(_hits[i].collider))
