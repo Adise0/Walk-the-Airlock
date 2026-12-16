@@ -24,6 +24,26 @@ namespace WTA.Ships
         private const float SenseReach = 2.5f;
 
         /// <summary>
+        /// How far to both sides of a narrow door to the outside the frame around it goes, in metres.
+        /// </summary>
+        private const float NarrowInside = 1.2f;
+
+        /// <summary>
+        /// How far outside a narrow door someone coming in starts to stand up, in metres.
+        /// </summary>
+        private const float NarrowOutside = 3.5f;
+
+        /// <summary>
+        /// How far beside a narrow doorway still counts as in front of it, in metres.
+        /// </summary>
+        private const float NarrowMargin = 0.4f;
+
+        /// <summary>
+        /// How much of the velocity must go into a narrow doorway to count as going in.
+        /// </summary>
+        private const float NarrowHeading = 0.3f;
+
+        /// <summary>
         /// Share of an airlock's chamber in which someone counts as being at one of its doors. Under
         /// a half, so nobody is at both.
         /// </summary>
@@ -270,6 +290,28 @@ namespace WTA.Ships
             DoorMotion motion = tick < _motion.StartTick ? _previous : _motion;
             double seconds = Math.Max(0d, (tick - motion.StartTick) * SimClock.TickDelta);
             return Mathf.MoveTowards(motion.From, motion.Opens ? 1f : 0f, (float)Math.Min(1d, seconds / _openSeconds));
+        }
+
+        /// <summary>
+        /// True if someone floating at a ship-local point is in this doorway, or just outside it and
+        /// on the way in, and it is too narrow to go through lying on their side. Only meant for
+        /// doors to the outside.
+        /// ASSUMPTION: such doors are in the ship's outer sides, so outside is away from the ship's
+        /// middle.
+        /// </summary>
+        public bool NeedsStandingUp(Vector3 shipLocal, Vector3 velocity, float height)
+        {
+            Vector3 point = shipLocal - _doorway.center;
+            Vector3 half = _doorway.extents;
+            int through = half.x < half.z ? 0 : 2;
+            int across = 2 - through;
+            if (half[across] * 2f >= height)
+                return false;
+            float outward = Mathf.Sign(_doorway.center[through]);
+            float depth = point[through] * outward;
+            if (depth < -NarrowInside || depth > NarrowOutside || Mathf.Abs(point[across]) > half[across] + NarrowMargin || Mathf.Abs(point.y) > half.y + NarrowMargin)
+                return false;
+            return depth <= NarrowInside || -velocity[through] * outward > velocity.magnitude * NarrowHeading;
         }
 
         /// <summary>

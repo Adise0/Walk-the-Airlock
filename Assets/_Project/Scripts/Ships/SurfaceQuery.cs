@@ -49,6 +49,18 @@ namespace WTA.Ships
         public float PushCosine;
 
         /// <summary>
+        /// How tall the body is, in metres. Surfaces without that much room to stand up on them, like
+        /// the sides of a narrow doorway, are left alone. Zero to not look at room at all.
+        /// </summary>
+        public float BodyHeight;
+
+        /// <summary>
+        /// True to let go at the rim of an opening too narrow to stand in, to go into it. False to
+        /// hold on and walk across.
+        /// </summary>
+        public bool StepsIn;
+
+        /// <summary>
         /// True to move over to a wall that is pushed against, false to only report it.
         /// </summary>
         public bool MayClimb;

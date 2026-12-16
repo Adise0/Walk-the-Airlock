@@ -43,10 +43,52 @@ namespace WTA.Ships
         private const float FeetWeight = 1.5f;
 
         /// <summary>
-        /// How far to both sides a wall must go on to be climbed, in metres. Keeps people off the
-        /// edges of doorways.
+        /// How far apart the rays are that look for a wall to climb, in metres. Keeps people off posts
+        /// and the edges of doorways.
         /// </summary>
         private const float ClimbHalfWidth = 0.3f;
+
+        /// <summary>
+        /// How much further away one part of a wall may be than the next, in metres.
+        /// </summary>
+        private const float WallUnevenness = 0.25f;
+
+        /// <summary>
+        /// Radius of the space looked at to see if someone can stand somewhere, in metres. Thinner
+        /// than a body, so that brushing past something doesn't count as having no room.
+        /// </summary>
+        private const float RoomRadius = 0.25f;
+
+        /// <summary>
+        /// Rays used to find the faces on both sides of an edge.
+        /// </summary>
+        private const int RimRays = 8;
+
+        /// <summary>
+        /// How far beside an edge those rays aim, in metres.
+        /// </summary>
+        private const float RimStep = 0.05f;
+
+        /// <summary>
+        /// How far past an edge those rays go on, in metres.
+        /// </summary>
+        private const float RimDepth = 0.5f;
+
+        /// <summary>
+        /// How far an edge may be from the plane of a face that meets at it, in metres.
+        /// </summary>
+        private const float RimTolerance = 0.02f;
+
+        /// <summary>
+        /// How far past the rim of a narrow opening the boots still hold on, in metres: enough to walk
+        /// across one.
+        /// </summary>
+        private const float RimOverhang = 0.95f;
+
+        /// <summary>
+        /// The same for someone who wants to go into the opening.
+        /// </summary>
+        private const float StepInOverhang = 0.3f;
 
         /// <summary>
         /// Cosine of how far off a face's own direction may be for it to count as a face: about 8°.
@@ -141,6 +183,11 @@ namespace WTA.Ships
         private readonly Collider[] _overlaps = new Collider[MaxOverlaps];
 
         /// <summary>
+        /// Reused buffer for what stands in the way of a body, used while the other one is being read.
+        /// </summary>
+        private readonly Collider[] _blockers = new Collider[MaxOverlaps];
+
+        /// <summary>
         /// Reused buffer for proxy raycasts.
         /// </summary>
         private readonly RaycastHit[] _hits = new RaycastHit[MaxOverlaps];
@@ -165,6 +212,11 @@ namespace WTA.Ships
         /// </summary>
         private LadderVolume[] _ladders;
 
+        /// <summary>
+        /// Doors to the outside.
+        /// </summary>
+        private ShipDoor[] _outsideDoors;
+
         /// <inheritdoc cref="_hullZoneDistance"/>
         public float HullZoneDistance => _hullZoneDistance;
 
@@ -184,6 +236,7 @@ namespace WTA.Ships
             _interiors = GetComponentsInChildren<InteriorVolume>(true);
             _gravityZones = GetComponentsInChildren<GravityZone>(true);
             _ladders = GetComponentsInChildren<LadderVolume>(true);
+            _outsideDoors = System.Array.FindAll(GetComponentsInChildren<ShipDoor>(true), door => door.LeadsOutside);
             foreach (ShipVolume volume in GetComponentsInChildren<ShipVolume>(true))
                 volume.CacheShipSpace(transform);
         }
@@ -277,10 +330,26 @@ namespace WTA.Ships
         }
 
         /// <summary>
+        /// True if someone floating at a ship-local point has to stand up, head toward the ship's
+        /// top, to fit through a door to the outside they are in or going into.
+        /// </summary>
+        public bool IsInNarrowDoorway(Vector3 shipLocal, Vector3 velocity, float height)
+        {
+            foreach (ShipDoor door in _outsideDoors)
+            {
+                if (door.NeedsStandingUp(shipLocal, velocity, height))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Finds the hull surface magboots stand on: which way it faces and how far it is. False
         /// if no hull is within reach.
         /// Standing already (the current up isn't zero), the surface stays the one facing roughly
-        /// that way, however close other walls are. Only pushing into a wall right next to the body
+        /// that way, however close other walls are. At the rim of an opening too narrow to stand in,
+        /// like a small airlock, the body stays as it is and walks across instead of wrapping onto its
+        /// side, or the boots let go if it wants to step in. Only pushing into a wall right next to the body
         /// moves over to it, and only if the caller allows it; <paramref name="pushesWall"/> says
         /// that someone is pushing. Otherwise the surface nearest to the body is taken, counting
         /// from the feet rather than the waist.
@@ -299,7 +368,6 @@ namespace WTA.Ships
             Surface face = Surface.None;
             Surface slanted = Surface.None;
             Surface edge = Surface.None;
-            Surface pushed = Surface.None;
             Surface any = Surface.None;
             float anyScore = float.MaxValue;
             float ledge = float.MaxValue;
@@ -316,7 +384,7 @@ namespace WTA.Ships
                     continue;
                 }
                 float score = found.Distance - Mathf.Max(0f, Vector3.Dot(found.Up, query.Standing)) * FeetWeight;
-                if (score < anyScore)
+                if (score < anyScore && CanStandOn(found, point, query.BodyHeight))
                 {
                     anyScore = score;
                     any = found;
@@ -325,17 +393,16 @@ namespace WTA.Ships
                 {
                     if (found.IsFace && Vector3.Dot(found.Up, currentUp) >= SameFaceCosine)
                         face = Surface.Nearer(face, found);
-                    else if (found.IsFace)
-                        slanted = Surface.Nearer(slanted, found);
-                    else
+                    else if (found.IsFace && found.Distance < slanted.Distance && HasRoom(point - found.Up * found.Distance, found.Up, query.BodyHeight))
+                        slanted = found;
+                    else if (!found.IsFace)
                         edge = Surface.Nearer(edge, found);
                     ledge = Mathf.Min(ledge, LedgeDistance(found, currentUp));
                 }
-                if (standing && found.Distance < pushed.Distance && IsPushed(found, query, point))
-                    pushed = found;
             }
 
-            pushesWall = pushed.Exists;
+            Surface pushed = Surface.None;
+            pushesWall = standing && TryGetPushedWall(query, point, out pushed);
             bool climbs = pushesWall && query.MayClimb;
             Surface best = any;
             if (climbs)
@@ -344,8 +411,10 @@ namespace WTA.Ships
                 best = face;
             else if (slanted.Exists)
                 best = slanted;
-            else if (edge.Exists)
-                best = edge;
+            else if (edge.Exists && TryGetOpenEdge(count, point, currentUp, query.BodyHeight, out Surface open))
+                best = open;
+            else if (edge.Exists && TryGetOverhang(edge, currentUp, query.StepsIn ? StepInOverhang : RimOverhang, out Surface overhang))
+                best = overhang;
             up = best.Up;
             distance = best.Distance;
             if (!climbs && face.Exists && ledge >= distance - MaxLedge)
@@ -374,28 +443,139 @@ namespace WTA.Ships
         }
 
         /// <summary>
-        /// True if the body pushes straight into a surface that stands up from the one it is on, and
-        /// that surface is wide enough to walk on. The direction is compared along the surface stood
-        /// on, so the slanted foot of a wall counts like the wall.
+        /// True if a surface newly stepped onto leaves room to stand, and isn't the rim of a narrow
+        /// opening.
         /// </summary>
-        private bool IsPushed(in Surface found, in SurfaceQuery query, Vector3 point)
+        private bool CanStandOn(in Surface found, Vector3 point, float height)
         {
-            if (!found.IsFace || found.Distance > query.PushReach || Vector3.Dot(found.Up, query.CurrentUp) >= SameFaceCosine)
-                return false;
-            Vector3 away = Vector3.ProjectOnPlane(found.Up, query.CurrentUp).normalized;
-            if (Vector3.Dot(away, query.Push) > -query.PushCosine)
-                return false;
-            Vector3 side = Vector3.Cross(query.CurrentUp, away) * ClimbHalfWidth;
-            return GoesOn(found, point + side) && GoesOn(found, point - side);
+            return HasRoom(point - found.Up * found.Distance, found.Up, height)
+                && (found.IsFace || !IsNarrowRim(found, point, Vector3.zero, height));
         }
 
         /// <summary>
-        /// True if a surface is also there as seen from a proxy-space point beside the body.
+        /// The nearest edge among the first <paramref name="count"/> overlaps that the body can roll
+        /// over: facing roughly the way it stands, and not the rim of a narrow opening.
         /// </summary>
-        private bool GoesOn(in Surface found, Vector3 point)
+        private bool TryGetOpenEdge(int count, Vector3 point, Vector3 currentUp, float height, out Surface open)
         {
-            return TryRaycastHull(_proxy.ToShipLocal(point), -found.Up, found.Distance + 0.1f, out _, out Vector3 normal)
-                && Vector3.Dot(normal, found.Up) >= FaceCosine;
+            open = Surface.None;
+            for (int i = 0; i < count; i++)
+            {
+                if (!_proxy.HasBootGrip(_overlaps[i]) || !TryGetNearestPoint(_overlaps[i], point, out Surface found))
+                    continue;
+                if (found.Distance < open.Distance && Vector3.Dot(found.Up, currentUp) >= SameSurfaceCosine && !IsNarrowRim(found, point, currentUp, height))
+                    open = found;
+            }
+            return open.Exists;
+        }
+
+        /// <summary>
+        /// The surface stood on, carried on past its edge. False once the body is further out than
+        /// <paramref name="furthest"/>.
+        /// </summary>
+        private static bool TryGetOverhang(in Surface edge, Vector3 currentUp, float furthest, out Surface overhang)
+        {
+            Vector3 away = edge.Up * edge.Distance;
+            float height = Vector3.Dot(away, currentUp);
+            overhang = new Surface(currentUp, height, false);
+            return (away - currentUp * height).magnitude <= furthest;
+        }
+
+        /// <summary>
+        /// Finds the wall the body pushes straight into: three rays next to each other at waist height,
+        /// of which two must meet the same wall with room to stand on it. So a wall still counts next
+        /// to its end, behind a trim or above a kick plate, and a post or the edge of a door
+        /// doesn't. The direction is compared along the surface stood on, so a leaning wall counts too.
+        /// </summary>
+        private bool TryGetPushedWall(in SurfaceQuery query, Vector3 point, out Surface wall)
+        {
+            wall = Surface.None;
+            Vector3 push = Vector3.ProjectOnPlane(query.Push, query.CurrentUp).normalized;
+            if (push == Vector3.zero)
+                return false;
+            Vector3 side = Vector3.Cross(query.CurrentUp, push) * ClimbHalfWidth;
+            Surface middle = GetWallAhead(query, point, push);
+            Surface left = GetWallAhead(query, point - side, push);
+            Surface right = GetWallAhead(query, point + side, push);
+            if (IsSameWall(middle, left) || IsSameWall(middle, right))
+                wall = middle;
+            else if (IsSameWall(left, right))
+                wall = Surface.Nearer(left, right);
+            return wall.Exists && HasRoom(point + push * wall.Distance, wall.Up, query.BodyHeight);
+        }
+
+        /// <summary>
+        /// The nearest hull with grip straight ahead of a proxy-space point, if the push goes squarely
+        /// enough into it. Its distance is along the push.
+        /// </summary>
+        private Surface GetWallAhead(in SurfaceQuery query, Vector3 point, Vector3 push)
+        {
+            Surface nearest = Surface.None;
+            int count = _proxy.PhysicsScene.Raycast(point, push, _hits, query.PushReach, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (_hits[i].distance < nearest.Distance && _proxy.HasBootGrip(_hits[i].collider))
+                    nearest = new Surface(_hits[i].normal, _hits[i].distance, true);
+            }
+            if (!nearest.Exists || Vector3.Dot(nearest.Up, query.CurrentUp) >= SameFaceCosine)
+                return Surface.None;
+            Vector3 away = Vector3.ProjectOnPlane(nearest.Up, query.CurrentUp).normalized;
+            return Vector3.Dot(away, push) <= -query.PushCosine ? nearest : Surface.None;
+        }
+
+        /// <summary>
+        /// True if two rays met the same wall, give or take a panel or a rib.
+        /// </summary>
+        private static bool IsSameWall(in Surface a, in Surface b)
+        {
+            return a.Exists && b.Exists && Mathf.Abs(a.Distance - b.Distance) <= WallUnevenness && Vector3.Dot(a.Up, b.Up) >= SameFaceCosine;
+        }
+
+        /// <summary>
+        /// True if someone of this height can stand up at a proxy-space point of a surface facing
+        /// <paramref name="up"/>. Small ledges at the feet and doors don't count. Always true for a
+        /// height of zero.
+        /// </summary>
+        private bool HasRoom(Vector3 foot, Vector3 up, float height)
+        {
+            if (height <= 0f)
+                return true;
+            int count = _proxy.PhysicsScene.OverlapCapsule(foot + up * (MaxLedge + RoomRadius), foot + up * (height - RoomRadius), RoomRadius, _blockers, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (_proxy.IsHullCollider(_blockers[i]) && !_proxy.IsMoving(_blockers[i]))
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// True if an edge leads onto a face without room to stand, like the rim of a doorway narrower
+        /// than a person is tall. The faces on both sides of the edge are found with rays just past it;
+        /// those facing the same way as <paramref name="currentUp"/> are already stood on and don't count,
+        /// and neither do other faces that just happen to be near.
+        /// Also true for an edge hidden behind other hull, as nobody can step onto that.
+        /// </summary>
+        private bool IsNarrowRim(in Surface edge, Vector3 point, Vector3 currentUp, float height)
+        {
+            if (height <= 0f)
+                return false;
+            Vector3 rim = point - edge.Up * edge.Distance;
+            Vector3 across = Vector3.Cross(edge.Up, Mathf.Abs(edge.Up.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            bool visible = false;
+            for (int i = 0; i < RimRays; i++)
+            {
+                Vector3 target = rim + Quaternion.AngleAxis(360f * i / RimRays, edge.Up) * across * RimStep;
+                Vector3 direction = (target - point).normalized;
+                if (!TryRaycastHull(_proxy.ToShipLocal(point), direction, edge.Distance + RimDepth, out Vector3 hit, out Vector3 normal))
+                    continue;
+                if (Mathf.Abs(Vector3.Dot(_proxy.ToProxy(hit) - rim, normal)) > RimTolerance)
+                    continue;
+                visible = true;
+                if (Vector3.Dot(normal, currentUp) < SameSurfaceCosine && !HasRoom(_proxy.ToProxy(hit), normal, height))
+                    return true;
+            }
+            return !visible;
         }
 
         /// <summary>
