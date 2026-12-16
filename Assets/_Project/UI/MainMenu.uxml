@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Common.uss" />
+    <Style src="Menus.uss" />
+    <ui:VisualElement name="screen" class="screen screen--solid">
+        <ui:VisualElement class="menu">
+            <ui:Label text="WALK THE AIRLOCK" class="title" />
+            <ui:Label text="BOARD IT. ROB IT. TRY TO GET HOME." class="subtitle" />
+            <ui:Label text="NAME" class="caption" />
+            <ui:TextField name="name" class="field" />
+            <ui:Label text="SERVER ADDRESS" class="caption" />
+            <ui:TextField name="address" class="field" />
+            <ui:Label name="problem" class="problem" />
+            <ui:Button name="join" text="JOIN" class="button" />
+            <ui:Button name="settings" text="SETTINGS" class="button button--quiet" />
+            <ui:Button name="controls" text="CONTROLS" class="button button--quiet" />
+            <ui:Button name="quit" text="QUIT" class="button button--quiet" />
+        </ui:VisualElement>
+        <ui:Label name="version" class="version" />
+    </ui:VisualElement>
+</ui:UXML>

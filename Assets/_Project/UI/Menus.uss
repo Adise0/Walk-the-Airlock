@@ -1,0 +1,92 @@
+/* The main menu, connecting, pause and controls screens. */
+
+.screen--solid {
+    background-color: var(--deep);
+}
+
+.menu {
+    width: 560px;
+}
+
+.menu--panel {
+    width: 656px;
+    padding: 48px;
+    background-color: var(--panel);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: var(--accent);
+}
+
+.menu .button {
+    margin-top: 12px;
+}
+
+.button--quiet {
+    color: var(--accent);
+    background-color: var(--glass);
+    border-color: var(--line);
+}
+
+.button--quiet:hover {
+    color: var(--deep);
+    background-color: var(--accent);
+}
+
+.caption {
+    color: var(--ink-dim);
+    font-size: 18px;
+}
+
+.field {
+    margin: 4px 0 16px 0;
+    height: 52px;
+}
+
+.field .unity-text-field__input {
+    padding: 0 16px;
+    font-size: 24px;
+    color: var(--ink);
+    background-color: var(--glass);
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: 0;
+    --unity-cursor-color: var(--accent);
+}
+
+.field:focus .unity-text-field__input {
+    border-color: var(--accent);
+}
+
+.problem {
+    min-height: 32px;
+    color: var(--danger);
+    white-space: normal;
+}
+
+.status {
+    font-size: 30px;
+    margin-bottom: 24px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.version {
+    position: absolute;
+    right: 24px;
+    bottom: 16px;
+    color: var(--ink-dim);
+    font-size: 16px;
+}
+
+.key {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+}
+
+.key__name {
+    color: var(--accent);
+    -unity-font-definition: var(--font-bold);
+}

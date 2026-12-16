@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Common.uss" />
+    <Style src="Menus.uss" />
+    <ui:VisualElement name="screen" class="screen screen--solid">
+        <ui:VisualElement class="menu">
+            <ui:Label name="status" class="status" />
+            <ui:Button name="cancel" text="CANCEL" class="button button--quiet" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

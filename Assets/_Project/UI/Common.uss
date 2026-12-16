@@ -1,0 +1,60 @@
+/* Shared look of every screen. Colours and fonts are in Theme.tss. */
+
+.screen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 4, 6, 0.6);
+    color: var(--ink);
+    font-size: 22px;
+    letter-spacing: 1px;
+}
+
+.panel {
+    width: 900px;
+    padding: 48px;
+    background-color: var(--panel);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: var(--accent);
+}
+
+.title {
+    font-size: 52px;
+    -unity-font-definition: var(--font-bold);
+    letter-spacing: 6px;
+    color: var(--accent);
+    text-shadow: 0 0 5px rgba(64, 232, 224, 0.55);
+}
+
+.subtitle {
+    color: var(--ink-dim);
+    margin-bottom: 32px;
+}
+
+.button {
+    height: 56px;
+    padding: 0 32px;
+    margin: 0;
+    font-size: 22px;
+    -unity-font-definition: var(--font-bold);
+    letter-spacing: 3px;
+    color: var(--deep);
+    background-color: var(--accent);
+    border-width: 1px;
+    border-color: var(--accent);
+    border-radius: 0;
+}
+
+.button:hover {
+    color: var(--deep);
+    background-color: rgb(170, 255, 250);
+}
+
+.button:disabled {
+    opacity: 0.4;
+}

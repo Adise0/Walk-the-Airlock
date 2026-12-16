@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Space
+  m_Shader: {fileID: 4800000, guid: 032dc1fe8884c824ca04cb276f9891be, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _AirWidth: 0.03
+    - _BandWidth: 0.3
+    - _PlanetBrightness: 1
+    - _PlanetSize: 0.34
+    - _StarBrightness: 3
+    - _StarDensity: 0.32
+    - _StarSize: 0.00065
+    - _SunBrightness: 60
+    - _SunGlow: 0.5
+    - _SunSize: 0.012
+    m_Colors:
+    - _AirColor: {r: 0.25, g: 0.55, b: 0.8, a: 1}
+    - _BandAxis: {r: 0.5, g: 0.75, b: -0.3, a: 0}
+    - _BandColor: {r: 0.06, g: 0.075, b: 0.11, a: 1}
+    - _BandCoreColor: {r: 0.13, g: 0.09, b: 0.07, a: 1}
+    - _PlanetColorA: {r: 0.62, g: 0.41999996, b: 0.27999997, a: 1}
+    - _PlanetColorB: {r: 0.27999997, g: 0.16999996, b: 0.13999996, a: 1}
+    - _PlanetDirection: {r: 0.5, g: -0.2, b: 0.85, a: 0}
+    - _SpaceColor: {r: 0.0015, g: 0.002, b: 0.0035, a: 1}
+    - _SunColor: {r: 1, g: 0.93, b: 0.82, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

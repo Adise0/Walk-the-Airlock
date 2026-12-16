@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Common.uss" />
+    <Style src="Menus.uss" />
+    <Style src="Settings.uss" />
+    <ui:VisualElement name="screen" class="screen screen--solid">
+        <ui:VisualElement class="menu settings">
+            <ui:Label text="SETTINGS" class="title" />
+            <ui:VisualElement class="setting">
+                <ui:Label text="MOUSE SENSITIVITY" class="setting__name" />
+                <ui:Slider name="sensitivity" class="setting__slider" />
+                <ui:Label name="sensitivity-text" class="setting__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="setting">
+                <ui:Label text="INVERT MOUSE UP / DOWN" class="setting__name" />
+                <ui:Toggle name="invert-y" class="setting__toggle" />
+            </ui:VisualElement>
+            <ui:VisualElement class="setting">
+                <ui:Label text="FIELD OF VIEW" class="setting__name" />
+                <ui:Slider name="field-of-view" class="setting__slider" />
+                <ui:Label name="field-of-view-text" class="setting__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="setting">
+                <ui:Label text="VOLUME" class="setting__name" />
+                <ui:Slider name="volume" class="setting__slider" />
+                <ui:Label name="volume-text" class="setting__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="setting">
+                <ui:Label text="DISPLAY" class="setting__name" />
+                <ui:DropdownField name="mode" class="setting__list" />
+            </ui:VisualElement>
+            <ui:VisualElement class="setting">
+                <ui:Label text="RESOLUTION" class="setting__name" />
+                <ui:DropdownField name="size" class="setting__list" />
+            </ui:VisualElement>
+            <ui:VisualElement class="setting">
+                <ui:Label text="VSYNC" class="setting__name" />
+                <ui:Toggle name="vsync" class="setting__toggle" />
+            </ui:VisualElement>
+            <ui:Button name="back" text="BACK" class="button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

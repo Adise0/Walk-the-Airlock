@@ -1,0 +1,37 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Common.uss" />
+    <Style src="Menus.uss" />
+    <Style src="Results.uss" />
+    <ui:VisualElement name="screen" class="screen">
+        <ui:VisualElement class="panel">
+            <ui:Label text="RAID COMPLETE" class="title" />
+            <ui:Label name="seller" class="subtitle" />
+            <ui:VisualElement class="figures">
+                <ui:VisualElement class="figure">
+                    <ui:Label name="crates" class="figure__number" />
+                    <ui:Label text="CRATES SOLD" class="figure__name" />
+                </ui:VisualElement>
+                <ui:VisualElement class="figure">
+                    <ui:Label name="value" class="figure__number" />
+                    <ui:Label text="CREDITS" class="figure__name" />
+                </ui:VisualElement>
+                <ui:VisualElement class="figure">
+                    <ui:Label name="time" class="figure__number" />
+                    <ui:Label text="RAID TIME" class="figure__name" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="row row--head">
+                <ui:Label text="CREW" class="row__name" />
+                <ui:Label text="CRATES" class="row__cell" />
+                <ui:Label text="GUARDS" class="row__cell" />
+                <ui:Label text="DEATHS" class="row__cell" />
+                <ui:Label text="LOST" class="row__cell" />
+            </ui:VisualElement>
+            <ui:VisualElement name="crew" />
+            <ui:VisualElement class="actions">
+                <ui:Button name="leave" text="MAIN MENU" class="button button--quiet" />
+                <ui:Button name="new-raid" text="NEW RAID" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

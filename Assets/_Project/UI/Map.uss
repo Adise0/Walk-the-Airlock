@@ -1,0 +1,79 @@
+/* The ship map. The drawing's own colours are in DeckPlan.cs. */
+
+.map {
+    flex-direction: row;
+    width: 1800px;
+    padding: 30px 36px;
+    background-color: var(--panel);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: var(--accent);
+}
+
+.map__plans {
+    flex-grow: 1;
+    margin-right: 36px;
+}
+
+.map__deck {
+    height: 400px;
+}
+
+.deck {
+    flex-grow: 1;
+}
+
+.deck__room {
+    position: absolute;
+    margin: 0;
+    padding: 2px;
+    font-size: 13px;
+    letter-spacing: 0;
+    white-space: normal;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+}
+
+.map__side {
+    width: 330px;
+}
+
+.map__title {
+    font-size: 40px;
+    letter-spacing: 4px;
+}
+
+.map__subtitle {
+    margin-top: 18px;
+    margin-bottom: 4px;
+}
+
+.zone {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 64px;
+    margin-top: 10px;
+    padding: 0 18px;
+    color: var(--warn);
+    border-color: var(--warn);
+    border-left-width: 5px;
+}
+
+.zone--on {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.zone Label {
+    margin: 0;
+    padding: 0;
+}
+
+.map__space {
+    flex-grow: 1;
+}
+
+.map__close {
+    margin-top: 16px;
+}

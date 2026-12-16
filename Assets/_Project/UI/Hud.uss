@@ -1,0 +1,438 @@
+/* The display while playing. Colours and fonts are in Theme.tss. To change an icon, replace its file
+   in Icons or its line below. */
+
+.fill,
+.hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.hud {
+    color: var(--ink);
+    font-size: 21px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 3px rgba(64, 232, 224, 0.45);
+}
+
+.hud .unity-label {
+    margin: 0;
+    padding: 0;
+}
+
+/* Icons */
+
+.icon {
+    width: 34px;
+    height: 34px;
+    background-size: contain;
+    -unity-background-image-tint-color: var(--accent);
+}
+
+.icon--small {
+    width: 26px;
+    height: 26px;
+}
+
+.icon--gravity {
+    background-image: url("Icons/Gravity.svg");
+}
+
+.icon--attached {
+    background-image: url("Icons/Attached.svg");
+}
+
+.icon--floating {
+    background-image: url("Icons/Floating.svg");
+}
+
+.icon--boots-on {
+    background-image: url("Icons/BootsOn.svg");
+}
+
+.icon--boots-off {
+    background-image: url("Icons/BootsOff.svg");
+}
+
+.icon--hands {
+    background-image: url("Icons/Hands.svg");
+}
+
+.icon--rifle {
+    background-image: url("Icons/Rifle.svg");
+}
+
+.icon--wrench {
+    background-image: url("Icons/Wrench.svg");
+}
+
+.icon--hackkit {
+    background-image: url("Icons/HackKit.svg");
+}
+
+.icon--health {
+    background-image: url("Icons/Health.svg");
+}
+
+.icon--cargo {
+    background-image: url("Icons/Cargo.svg");
+}
+
+/* The tilted blocks in the corners */
+
+.block {
+    position: absolute;
+    width: 330px;
+    padding: 8px 14px 12px 14px;
+    background-color: var(--glass);
+    border-top-width: 3px;
+    border-bottom-width: 1px;
+    border-color: var(--accent);
+}
+
+.hud .block__title {
+    padding-bottom: 5px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+    font-size: 17px;
+    letter-spacing: 3px;
+    color: var(--accent);
+}
+
+.state {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.hud .state__name {
+    margin-left: 14px;
+}
+
+.movement {
+    left: 70px;
+    bottom: 70px;
+    rotate: -4deg;
+}
+
+.cargo {
+    right: 70px;
+    top: 70px;
+    rotate: -5deg;
+}
+
+/* Objectives and comms, one below the other. Tilted around its top left corner, so it stays in
+   place when a line comes or goes. */
+
+.left-top {
+    position: absolute;
+    left: 84px;
+    top: 50px;
+    width: 460px;
+    rotate: 5deg;
+    transform-origin: left top;
+}
+
+.objectives,
+.comms {
+    position: relative;
+    width: auto;
+}
+
+.comms {
+    margin-top: 16px;
+}
+
+.hud .objective {
+    margin-top: 9px;
+    padding-left: 12px;
+    border-left-width: 4px;
+    border-left-color: var(--accent);
+    font-size: 19px;
+    white-space: normal;
+}
+
+.hud .message {
+    margin-top: 8px;
+    font-size: 19px;
+    white-space: normal;
+}
+
+/* The arcs left and right of the middle */
+
+.bracket {
+    position: absolute;
+    top: 50%;
+    width: 36px;
+    height: 360px;
+    margin-top: -180px;
+    background-image: url("Icons/Bracket.svg");
+    background-size: contain;
+    -unity-background-image-tint-color: var(--accent);
+    opacity: 0.55;
+}
+
+.bracket--left {
+    left: 50%;
+    margin-left: -420px;
+}
+
+.bracket--right {
+    right: 50%;
+    margin-right: -420px;
+    scale: -1 1;
+}
+
+/* Crosshair, hold ring and prompts */
+
+.centre {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 64px;
+    height: 64px;
+    translate: -50% -50%;
+    align-items: center;
+    justify-content: center;
+}
+
+.crosshair {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--ink);
+    opacity: 0.7;
+}
+
+.crosshair--active {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    border-width: 2px;
+    border-color: var(--accent);
+    background-color: rgba(0, 0, 0, 0);
+    opacity: 1;
+}
+
+.hold-ring {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: var(--accent);
+}
+
+.prompts {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    margin-top: 150px;
+    align-items: center;
+}
+
+.hud .prompt {
+    margin-bottom: 5px;
+    font-size: 16px;
+}
+
+.hud .prompt--blocked {
+    color: var(--ink-dim);
+}
+
+/* Bottom middle: health, hotbar */
+
+.bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 40px;
+    align-items: center;
+}
+
+.health {
+    flex-direction: row;
+    align-items: center;
+    width: 400px;
+    margin-bottom: 14px;
+}
+
+.health__bar {
+    flex-grow: 1;
+    flex-direction: row;
+    height: 14px;
+    margin: 0 10px;
+}
+
+.health__segment {
+    flex-grow: 1;
+    margin-right: 3px;
+    background-color: var(--line);
+}
+
+.health__segment--on {
+    background-color: var(--accent);
+}
+
+.hud .health__text {
+    width: 62px;
+    -unity-text-align: middle-right;
+}
+
+.health--low .health__segment--on {
+    background-color: var(--danger);
+}
+
+.health--low .icon {
+    -unity-background-image-tint-color: var(--danger);
+}
+
+.hud .health--low .health__text {
+    color: var(--danger);
+}
+
+.hotbar {
+    flex-direction: row;
+}
+
+.slot {
+    width: 104px;
+    height: 68px;
+    margin: 0 5px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--glass);
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--line);
+    opacity: 0.6;
+}
+
+.slot--selected {
+    border-bottom-width: 4px;
+    border-color: var(--accent);
+    opacity: 1;
+}
+
+.slot--empty > .icon {
+    display: none;
+}
+
+.hud .slot__key {
+    position: absolute;
+    left: 8px;
+    top: 4px;
+    font-size: 15px;
+    color: var(--ink-dim);
+}
+
+/* Dots on consoles */
+
+.dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 5px;
+    border-width: 2px;
+    border-color: rgba(0, 12, 14, 0.7);
+    background-color: var(--accent);
+}
+
+/* Markers on ships and lockers */
+
+.marker {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+.marker__arrow {
+    position: absolute;
+    left: -18px;
+    top: -18px;
+    width: 36px;
+    height: 36px;
+    background-image: url("Icons/Arrow.svg");
+    background-size: contain;
+    -unity-background-image-tint-color: var(--accent);
+    visibility: hidden;
+}
+
+.marker--away .marker__arrow {
+    visibility: visible;
+}
+
+.marker--place {
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-width: 2px;
+    border-radius: 6px;
+    border-color: var(--accent);
+}
+
+.marker--place.marker--away {
+    width: 0;
+    height: 0;
+    margin: 0;
+    border-width: 0;
+}
+
+.hud .marker__text {
+    position: absolute;
+    top: 20px;
+    width: 240px;
+    left: -120px;
+    font-size: 18px;
+    -unity-text-align: upper-center;
+}
+
+.hud .marker--above .marker__text {
+    top: -44px;
+}
+
+.warning {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 26%;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--warn);
+    text-shadow: 0 0 4px rgba(255, 176, 64, 0.6);
+    -unity-text-align: middle-center;
+}
+
+.warning--urgent {
+    font-size: 52px;
+    letter-spacing: 8px;
+    -unity-font-definition: var(--font-bold);
+    color: var(--danger);
+    text-shadow: 0 0 5px rgba(255, 72, 56, 0.7);
+}
+
+/* Dead or lost, and being hit */
+
+.out {
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 4, 6, 0.8);
+}
+
+.out .title {
+    color: var(--danger);
+    text-shadow: 0 0 5px rgba(255, 72, 56, 0.6);
+}
+
+.out__time {
+    font-size: 28px;
+}
+
+.flash {
+    background-color: rgb(204, 0, 0);
+    opacity: 0;
+}

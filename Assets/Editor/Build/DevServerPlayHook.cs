@@ -1,4 +1,5 @@
 using System.Linq;
+using Unity.Multiplayer.PlayMode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -7,29 +8,38 @@ using UnityEngine.SceneManagement;
 namespace DevBuild
 {
     /// <summary>
-    /// When you press Play: prompts to save modified scenes, rebuilds the dev server if it's
-    /// missing or stale, asks Scripts/dev-server.sh to (re)start it, then enters Play mode.
+    /// When you press Play: if the dev server is fresh and no scene is modified, asks
+    /// Scripts/dev-server.sh to start it and lets Play continue. Otherwise it cancels Play, prompts
+    /// to save modified scenes, rebuilds the server if needed and (re)starts it, then asks you to
+    /// press Play again: entering Play from code would leave Multiplayer Play Mode clones behind.
     /// Toggle with Tools > Dev Server > Build Before Play.
+    /// Only the main editor runs it. Multiplayer Play Mode clones also load this class, but they
+    /// keep their own copy of the toggle (stored per data path, and theirs differs), which would
+    /// default to on and make every clone try to build the server too.
     /// </summary>
     [InitializeOnLoad]
     public static class DevServerPlayHook
     {
         const string k_MenuRoot = "Tools/Dev Server/";
         const string k_ToggleMenu = k_MenuRoot + "Build Before Play";
-        static readonly string k_EnabledKey = "DevBuild.BuildBeforePlay:" + Application.dataPath;
 
-        // Set while we re-enter Play mode ourselves, so the check doesn't run twice.
-        static bool s_Resuming;
+        // Set once the server is prepared, so the next Play press goes straight through even if
+        // scenes are still modified (the user chose "Don't Save").
+        static bool s_Prepared;
 
         static DevServerPlayHook()
         {
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
         }
 
+        /// <summary>
+        /// The Build Before Play switch. Stored in WTA.Session.DevServerPrefs so the game's
+        /// session start-up can also read it (to join the dev server instead of being the server).
+        /// </summary>
         public static bool Enabled
         {
-            get => EditorPrefs.GetBool(k_EnabledKey, true);
-            set => EditorPrefs.SetBool(k_EnabledKey, value);
+            get => WTA.Session.DevServerPrefs.BuildBeforePlay;
+            set => WTA.Session.DevServerPrefs.BuildBeforePlay = value;
         }
 
         [MenuItem(k_ToggleMenu, priority = 0)]
@@ -58,11 +68,13 @@ namespace DevBuild
 
         static void OnPlayModeStateChanged(PlayModeStateChange change)
         {
+            if (!CurrentPlayer.IsMainEditor)
+                return;
             if (change != PlayModeStateChange.ExitingEditMode || !Enabled)
                 return;
-            if (s_Resuming)
+            if (s_Prepared)
             {
-                s_Resuming = false;
+                s_Prepared = false;
                 return;
             }
 
@@ -99,8 +111,10 @@ namespace DevBuild
                 DevServerLink.RequestServer(BuildConfig.DevServerExe, restart: false);
             }
 
-            s_Resuming = true;
-            EditorApplication.isPlaying = true;
+            // Entering Play from code only starts the main editor: Multiplayer Play Mode clones
+            // follow a Play press, not isPlaying. So ask for the press instead.
+            s_Prepared = true;
+            Debug.Log("[Build] Dev server ready. Press Play again to start the main editor and every clone.");
         }
 
         static bool AnySceneDirty()
