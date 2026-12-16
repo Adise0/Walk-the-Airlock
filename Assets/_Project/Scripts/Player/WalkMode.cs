@@ -42,9 +42,7 @@ namespace WTA.Player
             Vector3 forward = Heading(context.Look, up);
             Vector3 right = Vector3.Cross(up, forward);
 
-            Vector3 bodyUp = Vector3.RotateTowards(context.Body.Rotation * Vector3.up, up, tuning.UprightTurnSpeed * Mathf.Deg2Rad * delta, 0f);
-            Vector3 facing = Vector3.ProjectOnPlane(forward, bodyUp);
-            context.Body.SetRotation(Quaternion.LookRotation(facing.sqrMagnitude > 0.0001f ? facing : forward, bodyUp));
+            TurnUpright(context, up, forward);
 
             Vector3 velocity = context.Body.Velocity + context.Fictitious * delta;
             bool grounded = TryGetGround(context, up, out Vector3 ground) && Vector3.Dot(velocity, ground) <= GroundedRiseTolerance;
@@ -68,6 +66,24 @@ namespace WTA.Player
                 context.Body.SetVelocity(Vector3.ProjectOnPlane(walk, up) + up * (tuning.JumpSpeed - fall));
             else
                 context.Body.SetVelocity(walk + ground * (Mathf.Min(Vector3.Dot(velocity, ground), 0f) - fall));
+        }
+
+        /// <summary>
+        /// Eases the body upright and faces it where the player looks.
+        /// </summary>
+        public static void TurnUpright(in MotorContext context, Vector3 up, Vector3 forward)
+        {
+            Vector3 bodyUp = Vector3.RotateTowards(context.Body.Rotation * Vector3.up, up, context.Tuning.UprightTurnSpeed * Mathf.Deg2Rad * context.Delta, 0f);
+            Vector3 facing = Vector3.ProjectOnPlane(forward, bodyUp);
+            context.Body.SetRotation(Quaternion.LookRotation(facing.sqrMagnitude > 0.0001f ? facing : forward, bodyUp));
+        }
+
+        /// <summary>
+        /// True if the body stands on something and isn't just leaving it.
+        /// </summary>
+        public static bool IsGrounded(in MotorContext context, Vector3 up)
+        {
+            return TryGetGround(context, up, out Vector3 ground) && Vector3.Dot(context.Body.Velocity, ground) <= GroundedRiseTolerance;
         }
 
         /// <summary>

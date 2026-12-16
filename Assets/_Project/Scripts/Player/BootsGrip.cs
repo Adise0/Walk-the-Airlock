@@ -3,7 +3,7 @@ using UnityEngine;
 namespace WTA.Player
 {
     /// <summary>
-    /// What the magboots remember from one tick to the next. Part of <see cref="PlayerState"/>, so
+    /// What the magboots, and the hands on a ladder, remember from one tick to the next. Part of <see cref="PlayerState"/>, so
     /// the server corrects it like the rest; changed only by <see cref="PlayerMotor"/>.
     /// New in the slice: the PoC picked the surface anew every tick.
     /// </summary>
@@ -25,5 +25,10 @@ namespace WTA.Player
         /// Ticks the player has been pushing straight into a wall, up to the moment they climb it.
         /// </summary>
         public int ClimbTicks;
+
+        /// <summary>
+        /// Ticks for which ladders are still ignored, after jumping off one.
+        /// </summary>
+        public int LadderPause;
     }
 }

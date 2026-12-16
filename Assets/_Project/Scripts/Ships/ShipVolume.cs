@@ -68,9 +68,17 @@ namespace WTA.Ships
         /// </summary>
         public bool Contains(Vector3 shipLocal, float margin)
         {
-            Vector3 point = _shipToVolume.MultiplyPoint3x4(shipLocal);
+            Vector3 point = ToVolume(shipLocal);
             Vector3 half = _size * 0.5f + Vector3.one * margin;
             return Mathf.Abs(point.x) <= half.x && Mathf.Abs(point.y) <= half.y && Mathf.Abs(point.z) <= half.z;
+        }
+
+        /// <summary>
+        /// A ship-local point from the box's centre, along the box's own axes.
+        /// </summary>
+        protected Vector3 ToVolume(Vector3 shipLocal)
+        {
+            return _shipToVolume.MultiplyPoint3x4(shipLocal);
         }
 
         /// <summary>

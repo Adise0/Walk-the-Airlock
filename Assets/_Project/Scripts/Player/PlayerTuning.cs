@@ -39,6 +39,12 @@ namespace WTA.Player
         private float _airAcceleration = 10f;
 
         /// <summary>
+        /// Climbing speed on a ladder, in m/s.
+        /// </summary>
+        [SerializeField, Min(0f)]
+        private float _ladderSpeed = 3f;
+
+        /// <summary>
         /// Upward speed of a jump, in m/s.
         /// </summary>
         [SerializeField, Min(0f)]
@@ -216,6 +222,9 @@ namespace WTA.Player
 
         /// <inheritdoc cref="_airAcceleration"/>
         public float AirAcceleration => _airAcceleration;
+
+        /// <inheritdoc cref="_ladderSpeed"/>
+        public float LadderSpeed => _ladderSpeed;
 
         /// <inheritdoc cref="_jumpSpeed"/>
         public float JumpSpeed => _jumpSpeed;

@@ -7,7 +7,7 @@ namespace WTA.Player
     /// <summary>
     /// Moves the player's body for one tick: gathers a <see cref="MotorContext"/> (gravity, the
     /// ship's felt motion and the nearby hull at the body), picks a movement mode and runs it.
-    /// The pick: <see cref="WalkMode"/> in gravity; else <see cref="BootsMode"/> if the boots can
+    /// The pick: in gravity <see cref="LadderMode"/> on a ladder and else <see cref="WalkMode"/>; else <see cref="BootsMode"/> if the boots can
     /// hold; else <see cref="FloatMode"/>, which also covers the world frame.
     /// Called by PlayerSim's replicate, on the owner, the server and (for drawing) other clients.
     /// Replaces the PoC's ShipPlayer.SimulateInShip and the mode switch in RunInputs.
@@ -41,8 +41,9 @@ namespace WTA.Player
             MotorContext context = BuildContext(body, look, input, tuning, bootsOn, carrying, ref grip, tick, delta);
             if (context.Gravity != Vector3.zero)
             {
-                grip = new BootsGrip { SurfaceUp = -context.Gravity.normalized };
-                WalkMode.Step(context);
+                grip = new BootsGrip { SurfaceUp = -context.Gravity.normalized, LadderPause = grip.LadderPause };
+                if (!LadderMode.TryStep(context, ref grip.LadderPause))
+                    WalkMode.Step(context);
                 return MoveMode.Walk;
             }
             if (CanBootsHold(context, grip.Attached))

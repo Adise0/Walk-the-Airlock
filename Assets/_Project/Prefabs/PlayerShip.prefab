@@ -15825,8 +15825,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.07999992, y: 4.4, z: 0.059999466}
-  m_Center: {x: 1.0399992, y: 2.2, z: -9.25}
+  m_Size: {x: 0.07999992, y: 3.3, z: 0.059999466}
+  m_Center: {x: 1.0399992, y: 1.65, z: -9.25}
 --- !u!65 &6167813443041834785
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -15846,8 +15846,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.08000016, y: 4.4, z: 0.059999466}
-  m_Center: {x: 1.0399992, y: 2.2, z: -8.75}
+  m_Size: {x: 0.08000016, y: 3.3, z: 0.059999466}
+  m_Center: {x: 1.0399992, y: 1.65, z: -8.75}
 --- !u!65 &1978593536237032322
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16224,8 +16224,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.0800004, y: 0.059999943, z: 4.3}
-  m_Center: {x: 0.879999, y: 4.37, z: -11.549999}
+  m_Size: {x: 0.0800004, y: 0.059999943, z: 4.1}
+  m_Center: {x: 0.879999, y: 4.37, z: -11.65}
 --- !u!65 &7725233597881915693
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16245,8 +16245,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.06000042, y: 0.06000042, z: 4.3}
-  m_Center: {x: 0.87999904, y: 3.9, z: -11.549999}
+  m_Size: {x: 0.06000042, y: 0.06000042, z: 4.1}
+  m_Center: {x: 0.87999904, y: 3.9, z: -11.65}
 --- !u!65 &6364470603542292676
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16266,8 +16266,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.08000028, y: 0.059999943, z: 2.3000002}
-  m_Center: {x: 0.87999934, y: 4.37, z: -7.4500003}
+  m_Size: {x: 0.08000028, y: 0.059999943, z: 2.1}
+  m_Center: {x: 0.87999934, y: 4.37, z: -7.35}
 --- !u!65 &7252829534367261888
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16287,8 +16287,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.06000018, y: 0.06000042, z: 2.3000002}
-  m_Center: {x: 0.8799994, y: 3.9, z: -7.4500003}
+  m_Size: {x: 0.06000018, y: 0.06000042, z: 2.1}
+  m_Center: {x: 0.8799994, y: 3.9, z: -7.35}
 --- !u!1 &4824299550123284207
 GameObject:
   m_ObjectHideFlags: 0
@@ -18846,6 +18846,51 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &6627307252740253125
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4195254025324745285}
+  - component: {fileID: 2161877991869287260}
+  m_Layer: 0
+  m_Name: Ladder_Bay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4195254025324745285
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6627307252740253125}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: 1.5, y: 1.7, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9085621616212658655}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2161877991869287260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6627307252740253125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e7293c62e0706a47a6c33cc4c4af4cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WTA.Ships.LadderVolume
+  _size: {x: 1, y: 3.4, z: 0.7}
 --- !u!1 &6638795244472014513
 GameObject:
   m_ObjectHideFlags: 0
@@ -28333,6 +28378,7 @@ Transform:
   - {fileID: 2738767865216966977}
   - {fileID: 514247393443504205}
   - {fileID: 3746593624678328852}
+  - {fileID: 4195254025324745285}
   m_Father: {fileID: 3441614925318355024}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8916693259254026607

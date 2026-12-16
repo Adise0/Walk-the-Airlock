@@ -160,6 +160,11 @@ namespace WTA.Ships
         /// </summary>
         private GravityZone[] _gravityZones;
 
+        /// <summary>
+        /// The ladders under this ship.
+        /// </summary>
+        private LadderVolume[] _ladders;
+
         /// <inheritdoc cref="_hullZoneDistance"/>
         public float HullZoneDistance => _hullZoneDistance;
 
@@ -178,6 +183,7 @@ namespace WTA.Ships
             _proxy = GetComponent<ShipPhysicsProxy>();
             _interiors = GetComponentsInChildren<InteriorVolume>(true);
             _gravityZones = GetComponentsInChildren<GravityZone>(true);
+            _ladders = GetComponentsInChildren<LadderVolume>(true);
             foreach (ShipVolume volume in GetComponentsInChildren<ShipVolume>(true))
                 volume.CacheShipSpace(transform);
         }
@@ -234,6 +240,22 @@ namespace WTA.Ships
                     return zone.Gravity;
             }
             return Vector3.zero;
+        }
+
+        /// <summary>
+        /// Finds the ladder that feet at a ship-local point are on, within a margin in metres.
+        /// </summary>
+        public bool TryGetLadder(Vector3 feet, float margin, out LadderVolume ladder)
+        {
+            foreach (LadderVolume candidate in _ladders)
+            {
+                if (!candidate.Contains(feet, margin))
+                    continue;
+                ladder = candidate;
+                return true;
+            }
+            ladder = null;
+            return false;
         }
 
         /// <summary>
