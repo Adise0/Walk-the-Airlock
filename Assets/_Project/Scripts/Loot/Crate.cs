@@ -89,6 +89,16 @@ namespace WTA.Loot
         private bool _pickupWasSecured;
 
         /// <summary>
+        /// Server: raised when a crate is lost in space, carried or loose.
+        /// </summary>
+        public static event System.Action LostServer;
+
+        /// <summary>
+        /// Server: id of the player who secured it last.
+        /// </summary>
+        public int SecuredBy { get; private set; } = InteractionQuery.NoTarget;
+
+        /// <summary>
         /// Server: the frame the crate starts in.
         /// </summary>
         private int _startFrame = FrameMath.World;
@@ -286,6 +296,7 @@ namespace WTA.Loot
         /// <inheritdoc/>
         public void SecureServer(int ship, Pose pose)
         {
+            SecuredBy = _holder.Value;
             _holder.Value = InteractionQuery.NoTarget;
             _secured.Value = new SecuredPlace
             {
@@ -300,6 +311,7 @@ namespace WTA.Loot
         /// <inheritdoc/>
         public void LoseServer()
         {
+            LostServer?.Invoke();
             Despawn();
         }
 
@@ -444,7 +456,7 @@ namespace WTA.Loot
             _body.UpdateFrame(previousTick);
             if (IsLost(previousTick))
             {
-                Despawn();
+                LoseServer();
                 return;
             }
             _body.ApplySurroundings(previousTick);

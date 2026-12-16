@@ -15,12 +15,17 @@ namespace WTA.Session
     /// It owns the networked part of both: the tick the door starts opening, which it passes to
     /// the <see cref="ShipDoor"/> on every peer, late joiners included.
     /// It is the interactable only; what players see is the panel on the ship. A scene
-    /// NetworkObject in the raid scene, like <see cref="StartConsole"/>, because ships themselves
+    /// NetworkObject in the raid scene, like <see cref="HelmConsole"/>, because ships themselves
     /// exist before networking.
     /// Replaces the spec's breach panel.
     /// </summary>
     public class HackPanel : NetworkBehaviour, IInteractable
     {
+        /// <summary>
+        /// Server: raised when someone hacks a panel, with their id.
+        /// </summary>
+        public static event Action<int> HackedServer;
+
         /// <summary>
         /// The ship the panel is on.
         /// </summary>
@@ -82,6 +87,11 @@ namespace WTA.Session
         private Vector3 _framePoint;
 
         /// <summary>
+        /// The light's material while the door is locked.
+        /// </summary>
+        private Material _lockedMaterial;
+
+        /// <summary>
         /// True once someone has hacked it.
         /// </summary>
         public bool IsHacked => _openTick.Value != ShipDoor.NeverOpens;
@@ -110,6 +120,7 @@ namespace WTA.Session
         private void Awake()
         {
             _framePoint = _ship.transform.InverseTransformPoint(_usePoint.position);
+            _lockedMaterial = _light.sharedMaterial;
             _openTick.OnChange += OpenTick_OnChange;
         }
 
@@ -154,6 +165,15 @@ namespace WTA.Session
             if (IsHacked)
                 return;
             _openTick.Value = SimClock.SimTick + (long)Math.Ceiling(_openDelay / SimClock.TickDelta);
+            HackedServer?.Invoke(user.InteractorId);
+        }
+
+        /// <summary>
+        /// Server: shuts and locks the door again, for a new raid.
+        /// </summary>
+        public void LockServer()
+        {
+            _openTick.Value = ShipDoor.NeverOpens;
         }
 
         /// <summary>
@@ -163,8 +183,7 @@ namespace WTA.Session
         private void OpenTick_OnChange(long previous, long next, bool asServer)
         {
             _door.SetOpenTick(next);
-            if (next != ShipDoor.NeverOpens)
-                _light.sharedMaterial = _hackedMaterial;
+            _light.sharedMaterial = next == ShipDoor.NeverOpens ? _lockedMaterial : _hackedMaterial;
         }
     }
 }

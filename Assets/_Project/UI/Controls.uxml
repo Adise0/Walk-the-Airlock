@@ -1,0 +1,62 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Common.uss" />
+    <Style src="Menus.uss" />
+    <ui:VisualElement name="screen" class="screen screen--solid">
+        <ui:VisualElement class="menu">
+            <ui:Label text="CONTROLS" class="title" />
+            <ui:VisualElement class="key">
+                <ui:Label text="Move" />
+                <ui:Label text="W A S D" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Look" />
+                <ui:Label text="Mouse" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Jump / fly up" />
+                <ui:Label text="Space" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Fly down" />
+                <ui:Label text="Left Ctrl" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Roll while floating" />
+                <ui:Label text="Q / E" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Sprint" />
+                <ui:Label text="Left Shift" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Magboots on / off" />
+                <ui:Label text="B" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Use / hold to use" />
+                <ui:Label text="F" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Drop crate" />
+                <ui:Label text="G" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Throw crate" />
+                <ui:Label text="Left mouse" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Fire rifle" />
+                <ui:Label text="Left mouse" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Hands / rifle" />
+                <ui:Label text="1 / 2 or wheel" class="key__name" />
+            </ui:VisualElement>
+            <ui:VisualElement class="key">
+                <ui:Label text="Menu" />
+                <ui:Label text="Esc" class="key__name" />
+            </ui:VisualElement>
+            <ui:Button name="back" text="Back" class="button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

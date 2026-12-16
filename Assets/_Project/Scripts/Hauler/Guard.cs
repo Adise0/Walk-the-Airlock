@@ -1,3 +1,4 @@
+using System;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
@@ -152,6 +153,11 @@ namespace WTA.Hauler
         /// </summary>
         private int _thinkIn;
 
+        /// <summary>
+        /// Server: raised once, when it is killed, with the killer's id.
+        /// </summary>
+        public event Action<int> Killed;
+
         /// <inheritdoc/>
         Rigidbody IRewindable.Body => _body.Body;
 
@@ -273,6 +279,7 @@ namespace WTA.Hauler
                 if (!_health.IsDead)
                     return;
                 Die();
+                Killed?.Invoke(shot.ShooterId);
             }
             if (hit.Frame != _body.Frame)
                 return;
@@ -338,6 +345,12 @@ namespace WTA.Hauler
             if (_health.IsDead)
             {
                 StepDead(previousTick);
+                return;
+            }
+            if (PlayStop.IsStopped)
+            {
+                _rifle.Lower();
+                _motor.Step(_body, null, GetLookPoint(previousTick), previousTick, (float)TimeManager.TickDelta);
                 return;
             }
             if (--_thinkIn <= 0)

@@ -1,0 +1,60 @@
+/* Shared look of every screen. Change colours and sizes here. */
+
+:root {
+    --ink: rgb(236, 232, 222);
+    --ink-dim: rgb(150, 152, 158);
+    --accent: rgb(255, 176, 64);
+    --panel: rgba(16, 18, 24, 0.94);
+    --line: rgba(255, 255, 255, 0.12);
+}
+
+.screen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.55);
+    color: var(--ink);
+    font-size: 22px;
+}
+
+.panel {
+    width: 900px;
+    padding: 48px;
+    background-color: var(--panel);
+    border-top-width: 4px;
+    border-top-color: var(--accent);
+}
+
+.title {
+    font-size: 52px;
+    -unity-font-style: bold;
+}
+
+.subtitle {
+    color: var(--ink-dim);
+    margin-bottom: 32px;
+}
+
+.button {
+    height: 56px;
+    padding: 0 32px;
+    margin: 0;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(20, 20, 24);
+    background-color: var(--accent);
+    border-width: 0;
+    border-radius: 0;
+}
+
+.button:hover {
+    background-color: rgb(255, 200, 120);
+}
+
+.button:disabled {
+    opacity: 0.4;
+}

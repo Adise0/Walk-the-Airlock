@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Common.uss" />
+    <Style src="Menus.uss" />
+    <ui:VisualElement name="screen" class="screen">
+        <ui:VisualElement class="menu menu--panel">
+            <ui:Label text="PAUSED" class="title" />
+            <ui:Label text="The raid goes on without you." class="subtitle" />
+            <ui:Button name="resume" text="Resume" class="button" />
+            <ui:Button name="controls" text="Controls" class="button button--quiet" />
+            <ui:Button name="leave" text="Leave the raid" class="button button--quiet" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -23,7 +23,7 @@ namespace WTA.Player
     /// the world) and is the only class with [Replicate] and [Reconcile]; everything it calls is
     /// plain C#.
     /// One tick, in order: respawn if due; refill health; check for dead and lost in space; while
-    /// waiting to respawn the body moves without input; otherwise toggle the magboots, update the
+    /// waiting to respawn, or once the raid is over, the body moves without input; otherwise toggle the magboots, update the
     /// frame (poses at the previous tick), turn the look into the body's frame, use what F is on
     /// (<see cref="PlayerInteractor"/>), move with <see cref="PlayerMotor"/>, and drop or throw
     /// what is carried. While carrying, F with nothing else to use secures the crate to the crew
@@ -59,10 +59,30 @@ namespace WTA.Player
         private static readonly List<PlayerSim> _players = new();
 
         /// <summary>
-        /// Raised when this player gets lost in space, on every peer that simulates it, once per
-        /// loss (not again during replays). For the UI and stats (M8).
+        /// Server: raised when a player dies or gets lost in space. <see cref="IsDead"/> tells
+        /// which.
         /// </summary>
-        public event Action LostInSpace;
+        public static event Action<PlayerSim> LeftPlayServer;
+
+        /// <summary>
+        /// The player at this computer, or null while there is none.
+        /// </summary>
+        public static PlayerSim Local { get; private set; }
+
+        /// <summary>
+        /// Every player on this peer.
+        /// </summary>
+        public static IReadOnlyList<PlayerSim> All => _players;
+
+        /// <summary>
+        /// Server: times killed this raid.
+        /// </summary>
+        public int Deaths { get; private set; }
+
+        /// <summary>
+        /// Server: times lost in space this raid.
+        /// </summary>
+        public int TimesLost { get; private set; }
 
         /// <summary>
         /// Movement numbers.
@@ -315,6 +335,7 @@ namespace WTA.Player
             }
             if (!IsOwner)
                 return;
+            Local = this;
             _look.ResetTo(_body.Frame, _body.Rotation);
             _input.enabled = true;
             _look.enabled = true;
@@ -327,6 +348,8 @@ namespace WTA.Player
         /// </summary>
         public override void OnStopClient()
         {
+            if (Local == this)
+                Local = null;
             _input.enabled = false;
             _look.enabled = false;
             _cameraRig.enabled = false;
@@ -549,8 +572,8 @@ namespace WTA.Player
             if (!IsOut && IsDead)
                 Die(tick);
             if (!IsOut && IsAdrift(previousTick))
-                BecomeLost(tick, replayed);
-            if (IsOut)
+                BecomeLost(tick);
+            if (IsOut || PlayStop.IsStopped)
             {
                 _body.UpdateFrame(previousTick);
                 _mode = PlayerMotor.Step(_body, _body.Rotation, default, _tuning, false, false, ref _attached, ref _surfaceUp, previousTick, delta);
@@ -693,6 +716,11 @@ namespace WTA.Player
         private void Die(long tick)
         {
             LeavePlay(tick);
+            if (IsServerStarted)
+            {
+                Deaths++;
+                LeftPlayServer?.Invoke(this);
+            }
             if (IsServerStarted && PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
             {
                 Pose drop = _carry.FindDropPose(_body, held);
@@ -704,14 +732,17 @@ namespace WTA.Player
         /// <summary>
         /// Puts a lost player out of play. What they carried is lost with them.
         /// </summary>
-        private void BecomeLost(long tick, bool replayed)
+        private void BecomeLost(long tick)
         {
             LeavePlay(tick);
+            if (IsServerStarted)
+            {
+                TimesLost++;
+                LeftPlayServer?.Invoke(this);
+            }
             if (IsServerStarted && PlayerCarry.TryGetHeld(_heldId, out ICarryable held))
                 held.LoseServer();
             _heldId = InteractionQuery.NoTarget;
-            if (!replayed)
-                LostInSpace?.Invoke();
         }
 
         /// <summary>
@@ -721,6 +752,23 @@ namespace WTA.Player
         {
             _respawnAtTick = tick + ToTicks(_tuning.RespawnDelay);
             _respawnIndex = PickSpawnIndex();
+            _attached = false;
+            PlayerInteractor.ResetHold(ref _holdTarget, ref _holdTicks);
+        }
+
+        /// <summary>
+        /// Server: gets the player ready for a new raid. They are out until the given tick and then
+        /// respawn at the given spawn point, the same way as after getting lost, so clients follow
+        /// by themselves. What they carried is gone: the new raid has its own crates.
+        /// </summary>
+        public void RestartServer(int spawnIndex, long respawnAtTick)
+        {
+            Deaths = 0;
+            TimesLost = 0;
+            _respawnAtTick = respawnAtTick;
+            _respawnIndex = spawnIndex;
+            _heldId = InteractionQuery.NoTarget;
+            _bootsOn = false;
             _attached = false;
             PlayerInteractor.ResetHold(ref _holdTarget, ref _holdTicks);
         }

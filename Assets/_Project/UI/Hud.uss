@@ -1,0 +1,300 @@
+/* The display while playing. To change an icon, replace its file in Icons or its line below. */
+
+.fill,
+.hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.hud {
+    color: var(--ink);
+    font-size: 22px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.hud .unity-label {
+    margin: 0;
+    padding: 0;
+}
+
+/* Icons */
+
+.icon {
+    width: 44px;
+    height: 44px;
+    background-size: contain;
+    -unity-background-image-tint-color: var(--ink);
+}
+
+.icon--small {
+    width: 28px;
+    height: 28px;
+}
+
+.icon--gravity {
+    background-image: url("Icons/Gravity.svg");
+}
+
+.icon--attached {
+    background-image: url("Icons/Attached.svg");
+}
+
+.icon--floating {
+    background-image: url("Icons/Floating.svg");
+}
+
+.icon--boots-on {
+    background-image: url("Icons/BootsOn.svg");
+}
+
+.icon--boots-off {
+    background-image: url("Icons/BootsOff.svg");
+}
+
+.icon--hands {
+    background-image: url("Icons/Hands.svg");
+}
+
+.icon--rifle {
+    background-image: url("Icons/Rifle.svg");
+}
+
+.icon--health {
+    background-image: url("Icons/Health.svg");
+}
+
+.icon--cargo {
+    background-image: url("Icons/Cargo.svg");
+}
+
+/* Crosshair, hold ring and prompts */
+
+.centre {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 64px;
+    height: 64px;
+    translate: -50% -50%;
+    align-items: center;
+    justify-content: center;
+}
+
+.crosshair {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.45);
+}
+
+.crosshair--active {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: var(--accent);
+}
+
+.hold-ring {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: var(--accent);
+}
+
+.prompts {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    margin-top: 44px;
+    align-items: center;
+}
+
+.hud .prompt {
+    margin-bottom: 6px;
+}
+
+.hud .prompt--blocked {
+    color: var(--ink-dim);
+}
+
+/* Bottom left: gravity, boots */
+
+.movement {
+    position: absolute;
+    left: 40px;
+    bottom: 36px;
+}
+
+.state {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.hud .state__name {
+    margin-left: 14px;
+}
+
+/* Bottom middle: health, hotbar */
+
+.bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 36px;
+    align-items: center;
+}
+
+.health {
+    flex-direction: row;
+    align-items: center;
+    width: 300px;
+    margin-bottom: 14px;
+}
+
+.health__bar {
+    flex-grow: 1;
+    height: 12px;
+    margin-left: 10px;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.health__fill {
+    height: 100%;
+    background-color: var(--ink);
+}
+
+.health--low .health__fill {
+    background-color: rgb(232, 64, 48);
+}
+
+.health--low .icon {
+    -unity-background-image-tint-color: rgb(232, 64, 48);
+}
+
+.hotbar {
+    flex-direction: row;
+}
+
+.slot {
+    width: 96px;
+    height: 72px;
+    margin: 0 5px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(10, 12, 16, 0.5);
+    border-bottom-width: 3px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    opacity: 0.55;
+}
+
+.slot--selected {
+    opacity: 1;
+    border-bottom-color: var(--accent);
+}
+
+.hud .slot__key {
+    position: absolute;
+    left: 8px;
+    top: 4px;
+    font-size: 15px;
+    color: var(--ink-dim);
+}
+
+/* Top right: secured cargo */
+
+.cargo {
+    position: absolute;
+    right: 40px;
+    top: 36px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.hud .cargo__text {
+    margin-left: 12px;
+}
+
+/* Top middle: messages */
+
+.messages {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 36px;
+    align-items: center;
+}
+
+.hud .message {
+    margin-bottom: 6px;
+    padding: 6px 18px;
+    background-color: rgba(10, 12, 16, 0.6);
+}
+
+/* In open space */
+
+.marker {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+.marker__arrow {
+    position: absolute;
+    left: -18px;
+    top: -18px;
+    width: 36px;
+    height: 36px;
+    background-image: url("Icons/Arrow.svg");
+    background-size: contain;
+    -unity-background-image-tint-color: var(--accent);
+}
+
+.hud .marker__text {
+    position: absolute;
+    top: 20px;
+    width: 240px;
+    left: -120px;
+    font-size: 19px;
+    -unity-text-align: upper-center;
+}
+
+.warning {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 26%;
+    font-size: 28px;
+    color: var(--accent);
+    -unity-text-align: middle-center;
+}
+
+.warning--urgent {
+    font-size: 52px;
+    -unity-font-style: bold;
+    color: rgb(255, 80, 60);
+}
+
+/* Dead or lost, and being hit */
+
+.out {
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.75);
+}
+
+.out__time {
+    color: var(--ink-dim);
+    font-size: 28px;
+}
+
+.flash {
+    background-color: rgb(204, 0, 0);
+    opacity: 0;
+}

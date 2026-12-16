@@ -347,12 +347,9 @@ GameObject:
   - component: {fileID: 3803891730509930042}
   - component: {fileID: 5331922789727474527}
   - component: {fileID: 5321365217933409163}
-  - component: {fileID: 281525862459098103}
   - component: {fileID: 4522662103201251494}
   - component: {fileID: 8483069897655245455}
-  - component: {fileID: 5323852143677407769}
   - component: {fileID: 3903548108266040306}
-  - component: {fileID: 8757519335915728859}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -537,20 +534,6 @@ MonoBehaviour:
   _view: {fileID: 5067975870939284462}
   _look: {fileID: 8774750315144583438}
   _sim: {fileID: 5331922789727474527}
---- !u!114 &281525862459098103
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4090754084485798863}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ecbfb203cdf60e749a0ca86ca98a8f5c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WTA.UI.InteractionPrompt
-  _sim: {fileID: 5331922789727474527}
-  _targeting: {fileID: 5321365217933409163}
 --- !u!114 &4522662103201251494
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -591,20 +574,6 @@ MonoBehaviour:
   _muzzle: {fileID: 9190510525176288469}
   _tracer: {fileID: 3608815350002534105}
   _impact: {fileID: 1713745291743377517}
---- !u!114 &5323852143677407769
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4090754084485798863}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d76243ab4c10548478d5bbc213429903, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WTA.UI.HotbarDisplay
-  _sim: {fileID: 5331922789727474527}
-  _targeting: {fileID: 5321365217933409163}
 --- !u!114 &3903548108266040306
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -622,20 +591,6 @@ MonoBehaviour:
   _parts:
   - {fileID: 7562263712942745197}
   - {fileID: 8854845713108254813}
---- !u!114 &8757519335915728859
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4090754084485798863}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7d0d73a5d80b6d147b4259d99bd806e1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WTA.UI.HealthDisplay
-  _sim: {fileID: 5331922789727474527}
-  _targeting: {fileID: 5321365217933409163}
 --- !u!1 &4656296703070654905
 GameObject:
   m_ObjectHideFlags: 0

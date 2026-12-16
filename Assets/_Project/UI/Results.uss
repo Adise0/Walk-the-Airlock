@@ -1,0 +1,53 @@
+/* The results screen only. */
+
+.figures {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 32px;
+}
+
+.figure {
+    width: 32%;
+    padding: 16px;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.figure__number {
+    font-size: 44px;
+    -unity-font-style: bold;
+    color: var(--accent);
+}
+
+.figure__name {
+    color: var(--ink-dim);
+}
+
+.row {
+    flex-direction: row;
+    padding: 10px 0;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+}
+
+.row--head {
+    color: var(--ink-dim);
+}
+
+.row__name {
+    width: 36%;
+    margin: 0;
+    padding: 0;
+}
+
+.row__cell {
+    width: 16%;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: upper-right;
+}
+
+.actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 32px;
+}

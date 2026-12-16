@@ -44,6 +44,12 @@ namespace WTA.Session
         [SerializeField]
         private string _raidScene = "Raid";
 
+        /// <summary>
+        /// Name of the scene with the main menu, the first in the build.
+        /// </summary>
+        [SerializeField]
+        private string _menuScene = "MainMenu";
+
         /// <inheritdoc cref="_maxPlayers"/>
         public int MaxPlayers => _maxPlayers;
 
@@ -58,5 +64,8 @@ namespace WTA.Session
 
         /// <inheritdoc cref="_raidScene"/>
         public string RaidScene => _raidScene;
+
+        /// <inheritdoc cref="_menuScene"/>
+        public string MenuScene => _menuScene;
     }
 }

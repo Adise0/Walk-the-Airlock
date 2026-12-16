@@ -52,12 +52,6 @@ namespace WTA.Session
         private const int DedicatedServerFrameRate = 120;
 
         /// <summary>
-        /// Seconds between join attempts when joining automatically (flag or editor), so a client
-        /// that starts before the server keeps trying instead of giving up.
-        /// </summary>
-        private const float AutoJoinRetryDelay = 1f;
-
-        /// <summary>
         /// How many times an automatic join retries before giving up.
         /// </summary>
         private const int AutoJoinAttempts = 10;
@@ -72,16 +66,6 @@ namespace WTA.Session
         /// The NetworkManager on this GameObject.
         /// </summary>
         private NetworkManager _networkManager;
-
-        /// <summary>
-        /// Address of the current automatic join, reused by its retries.
-        /// </summary>
-        private string _autoJoinAddress;
-
-        /// <summary>
-        /// Automatic join attempts left. Zero when not joining automatically.
-        /// </summary>
-        private int _autoJoinAttemptsLeft;
 
         /// <inheritdoc cref="_config"/>
         public SessionConfig Config => _config;
@@ -103,15 +87,14 @@ namespace WTA.Session
         }
 
         /// <summary>
-        /// Finds the NetworkManager, binds the simulation clock to it and listens to its server and
-        /// client connection states.
+        /// Finds the NetworkManager, binds the simulation clock to it and listens to its
+        /// server state.
         /// </summary>
         private void Awake()
         {
             _networkManager = GetComponent<NetworkManager>();
             SimClock.Initialize(_networkManager);
             _networkManager.ServerManager.OnServerConnectionState += ServerManager_OnServerConnectionState;
-            _networkManager.ClientManager.OnClientConnectionState += ClientManager_OnClientConnectionState;
         }
 
         /// <summary>
@@ -130,16 +113,6 @@ namespace WTA.Session
             if (_networkManager == null)
                 return;
             _networkManager.ServerManager.OnServerConnectionState -= ServerManager_OnServerConnectionState;
-            _networkManager.ClientManager.OnClientConnectionState -= ClientManager_OnClientConnectionState;
-        }
-
-        /// <summary>
-        /// Connects to a server. The raid scene loads once connected, and the result arrives
-        /// through FishNet's client connection state.
-        /// </summary>
-        public void Join(string address, ushort port)
-        {
-            _networkManager.ClientManager.StartConnection(address, port);
         }
 
         /// <summary>
@@ -166,7 +139,7 @@ namespace WTA.Session
             if (IsDedicatedServerBuild || HasFlag(ServerFlag))
                 StartDedicatedServer();
             else if (HasFlag(ClientFlag))
-                StartAutoJoin(GetFlagValue(AddressFlag) ?? _config.DefaultAddress);
+                GetComponent<ClientSession>().Join(GetFlagValue(AddressFlag) ?? _config.DefaultAddress, _config.Port, AutoJoinAttempts);
             else
                 AutoStartInEditor();
         }
@@ -183,28 +156,8 @@ namespace WTA.Session
             if (CurrentPlayer.IsMainEditor && !DevServerPrefs.BuildBeforePlay)
                 StartDedicatedServer();
             else
-                StartAutoJoin(LoopbackAddress);
+                GetComponent<ClientSession>().Join(LoopbackAddress, _config.Port, AutoJoinAttempts);
 #endif
-        }
-
-        /// <summary>
-        /// Joins an address, retrying a few times if the server isn't up yet.
-        /// </summary>
-        private void StartAutoJoin(string address)
-        {
-            _autoJoinAddress = address;
-            _autoJoinAttemptsLeft = AutoJoinAttempts;
-            RetryAutoJoin();
-        }
-
-        /// <summary>
-        /// One attempt of an automatic join. Called again by the client connection state when an
-        /// attempt fails.
-        /// </summary>
-        private void RetryAutoJoin()
-        {
-            _autoJoinAttemptsLeft--;
-            Join(_autoJoinAddress, _config.Port);
         }
 
         /// <summary>
@@ -224,17 +177,6 @@ namespace WTA.Session
                 ReplaceScenes = ReplaceOption.All,
             };
             _networkManager.SceneManager.LoadGlobalScenes(load);
-        }
-
-        /// <summary>
-        /// Ends an automatic join once connected, or schedules the next attempt when one failed.
-        /// </summary>
-        private void ClientManager_OnClientConnectionState(ClientConnectionStateArgs args)
-        {
-            if (args.ConnectionState == LocalConnectionState.Started)
-                _autoJoinAttemptsLeft = 0;
-            else if (args.ConnectionState == LocalConnectionState.Stopped && _autoJoinAttemptsLeft > 0)
-                Invoke(nameof(RetryAutoJoin), AutoJoinRetryDelay);
         }
 
         /// <summary>

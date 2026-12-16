@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WTA.Core;
+using WTA.Interaction;
 
 namespace WTA.Player
 {
@@ -7,8 +9,8 @@ namespace WTA.Player
     /// Reads the owner's keyboard and mouse through the WTA_Input asset (its generated WTAInput
     /// class). Held keys are read when a tick asks for them; presses ("since the last tick") are
     /// latched every frame so a quick tap between two ticks isn't lost.
-    /// Only the Gameplay map is used until the menus exist (M8); until then Esc frees the cursor
-    /// and a left click locks it again.
+    /// While a menu is open (<see cref="MenuGate"/>), the cursor is free and no input is sent. If
+    /// the window loses the cursor some other way, a left click takes it back.
     /// Sits on the player prefab and is enabled only for the owner by PlayerSim. PlayerLook reads
     /// the mouse from here; PlayerSim builds each tick's PlayerInput from here.
     /// Replaces the PoC's input region in ShipPlayer (the template actions plus hand-made extras).
@@ -66,6 +68,17 @@ namespace WTA.Player
         private bool _fireHeld;
 
         /// <summary>
+        /// A menu was open last frame.
+        /// </summary>
+        private bool _menuWasOpen;
+
+        /// <summary>
+        /// A menu was closed and the cursor is to be locked again. That waits until Esc is
+        /// released, because the editor frees the cursor by itself when Esc goes down.
+        /// </summary>
+        private bool _lockPending;
+
+        /// <summary>
         /// Mouse movement this frame, in counts. Zero while the cursor is free.
         /// </summary>
         public Vector2 LookDelta => Cursor.lockState == CursorLockMode.Locked ? _input.Gameplay.Look.ReadValue<Vector2>() : Vector2.zero;
@@ -110,11 +123,26 @@ namespace WTA.Player
         }
 
         /// <summary>
-        /// Latches presses, frees the cursor on Esc and locks it again on a click. A click only
-        /// throws or fires if the cursor was already locked.
+        /// Latches presses, frees the cursor while a menu is open and locks it again afterwards. A
+        /// click only throws or fires if the cursor was already locked.
         /// </summary>
         private void Update()
         {
+            if (MenuGate.IsOpen != _menuWasOpen)
+            {
+                _menuWasOpen = MenuGate.IsOpen;
+                _lockPending = !_menuWasOpen;
+                if (_menuWasOpen)
+                    SetCursorLocked(false);
+                ClearPresses();
+            }
+            if (_menuWasOpen)
+                return;
+            if (_lockPending && !_input.Gameplay.Pause.IsPressed())
+            {
+                _lockPending = false;
+                SetCursorLocked(true);
+            }
             if (_input.Gameplay.Jump.WasPressedThisFrame())
                 _jumpPressed = true;
             if (_input.Gameplay.Boots.WasPressedThisFrame())
@@ -128,9 +156,7 @@ namespace WTA.Player
             if (_input.Gameplay.Fire.WasPressedThisFrame() && Cursor.lockState == CursorLockMode.Locked)
                 _firePressed = true;
             LatchSlot();
-            if (_input.Gameplay.Pause.WasPressedThisFrame())
-                SetCursorLocked(false);
-            else if (Cursor.lockState != CursorLockMode.Locked && WasClicked())
+            if (Cursor.lockState != CursorLockMode.Locked && WasClicked())
                 SetCursorLocked(true);
         }
 
@@ -177,6 +203,8 @@ namespace WTA.Player
         /// </summary>
         public PlayerInput Consume(Quaternion look, int lookFrame, int interactTarget)
         {
+            if (MenuGate.IsOpen)
+                return new PlayerInput { Look = look, LookFrame = lookFrame, InteractTarget = InteractionQuery.NoTarget };
             PlayerInput input = new()
             {
                 Move = _input.Gameplay.Move.ReadValue<Vector2>(),
@@ -196,6 +224,15 @@ namespace WTA.Player
                 SlotKey = _slotKey,
                 SlotStep = _slotStep,
             };
+            ClearPresses();
+            return input;
+        }
+
+        /// <summary>
+        /// Forgets the presses latched since the last tick.
+        /// </summary>
+        private void ClearPresses()
+        {
             _jumpPressed = false;
             _bootsPressed = false;
             _interactPressed = false;
@@ -204,7 +241,6 @@ namespace WTA.Player
             _firePressed = false;
             _slotKey = 0;
             _slotStep = 0;
-            return input;
         }
 
         /// <summary>

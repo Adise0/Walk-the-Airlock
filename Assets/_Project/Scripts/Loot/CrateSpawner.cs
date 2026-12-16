@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FishNet.Object;
 using UnityEngine;
 using WTA.Ships;
@@ -29,6 +30,25 @@ namespace WTA.Loot
         /// Markers are read relative to the ship, so it doesn't matter where the ship is by now.
         /// </summary>
         public override void OnStartServer()
+        {
+            SpawnAll();
+        }
+
+        /// <summary>
+        /// Server: removes every crate, wherever it is, and puts new ones on the markers, for a new
+        /// raid.
+        /// </summary>
+        public void RespawnAll()
+        {
+            foreach (Crate crate in new List<Crate>(Crate.All))
+                crate.Despawn();
+            SpawnAll();
+        }
+
+        /// <summary>
+        /// Server: puts a crate on every marker.
+        /// </summary>
+        private void SpawnAll()
         {
             Transform ship = _ship.transform;
             foreach (CrateSpawnPoint marker in _ship.GetComponentsInChildren<CrateSpawnPoint>())
